@@ -1,248 +1,216 @@
 # 🌾 Krishi Setu
 
-## Smart Agriculture Advisory and Market Intelligence Platform for Farmers
+### Smart Agriculture Advisory and Market Intelligence Platform for Farmers
 
-\<p align="center">   \<strong>Connecting Farmers with Better Agricultural Information and Smarter Decisions.\</strong> \</p>
+**Connecting Farmers with Better Agricultural Information and Smarter Decisions.**
 
-\<p align="center">   \<a href="[https://react.dev/](https://react.dev/)">\<img src="[https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black](https://img.shields.io/badge/React-19-61DAFB?logo=react\&logoColor=black)" />\</a>   \<a href="[https://developer.mozilla.org/en-US/docs/Web/JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript)">\<img src="[https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript&logoColor=black](https://img.shields.io/badge/JavaScript-ES6+-F7DF1E?logo=javascript\&logoColor=black)" />\</a>   \<a href="[https://www.typescriptlang.org/](https://www.typescriptlang.org/)">\<img src="[https://img.shields.io/badge/TypeScript-Backend-3178C6?logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-Backend-3178C6?logo=typescript\&logoColor=white)" />\</a>   \<a href="[https://nodejs.org/](https://nodejs.org/)">\<img src="[https://img.shields.io/badge/Node.js-Runtime-339933?logo=nodedotjs&logoColor=white](https://img.shields.io/badge/Node.js-Runtime-339933?logo=nodedotjs\&logoColor=white)" />\</a>   \<a href="[https://expressjs.com/](https://expressjs.com/)">\<img src="[https://img.shields.io/badge/Express.js-Framework-black?logo=express](https://img.shields.io/badge/Express.js-Framework-black?logo=express)" />\</a>   \<a href="[https://www.mongodb.com/](https://www.mongodb.com/)">\<img src="[https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb\&logoColor=white)" />\</a>   \<a href="[https://tailwindcss.com/](https://tailwindcss.com/)">\<img src="[https://img.shields.io/badge/Tailwind_CSS-Styling-06B6D4?logo=tailwindcss&logoColor=white](https://img.shields.io/badge/Tailwind_CSS-Styling-06B6D4?logo=tailwindcss\&logoColor=white)" />\</a> \</p>
+## 1. About the Project
 
----
+Krishi Setu is a digital agriculture advisory and market intelligence platform designed to help farmers access important agricultural information and make more informed farming decisions through a single platform.
 
-## 📌 Navigation
+It brings together crop suitability, mandi prices, weather information, soil insights, government schemes, AI assistance, village-level information and agricultural machinery rental services.
 
-- [🌱 About the Project](#-1-about-the-project)
-- [🎯 Why Krishi Setu?](#-2-why-krishi-setu)
-- [👨‍🌾 Who Is It For?](#-3-who-is-it-for)
-- [⚙️ How Does It Work?](#-4-how-does-krishi-setu-work)
-- [🚜 Core Agricultural Services](#-5-core-agricultural-services)
-- [💻 How Is It Built?](#-6-how-is-krishi-setu-built)
-- [🛠️ Technology Overview](#-7-technology-overview)
-- [🚀 Project Objective and Vision](#-8-project-objective-and-vision)
-- [📚 Project Information](#-9-project-information)
+## 2. 🌱 Why We Built Krishi Setu
 
-## 🌱 1. About the Project
+### Why is this project needed?
 
-**Krishi Setu** is a smart agriculture advisory and market intelligence platform developed to make useful agricultural information accessible to farmers through a single digital platform.
+Farmers often need different types of information before making farming decisions:
 
-Farmers often need to depend on different sources to understand crop suitability, soil conditions, weather changes, market prices, government schemes, and agricultural machinery availability. Finding reliable and relevant information at the right time can be difficult.
+- Which crop may be suitable for their soil?
+- Which mandi offers better prices for their crops?
+- What weather conditions may affect farming?
+- Which government schemes are available to them?
+- Where can they get answers to farming-related questions?
+- Where can they find agricultural machinery for rent?
 
-Krishi Setu aims to bring these essential agricultural services together in one place. It helps farmers understand available information, explore opportunities, and make more informed decisions throughout different stages of farming.
+This information is often available across different platforms and sources. Finding and understanding it can be difficult and time-consuming.
 
-The platform combines agricultural data, decision-support systems, weather information, market intelligence, and AI-powered assistance into a unified experience.
+**Our aim is to bring these important agricultural services together on one platform.**
 
-## 🎯 2. Why Krishi Setu?
+### Who Is Krishi Setu For?
 
-Agriculture involves several important decisions, from selecting a suitable crop to deciding when and where to sell the harvested produce.
+- **Farmers:** To access agricultural information and decision-support services.
+- **Small and Marginal Farmers:** To make useful agricultural information easier to access.
+- **Agricultural Machinery Providers:** To list machinery and connect with farmers looking for rental services.
+- **Agricultural Communities:** To access village-level agricultural information.
 
-However, farmers may face challenges such as:
+### What Problem Does It Solve?
 
-- Difficulty accessing agricultural information from different sources.
-- Limited understanding of soil conditions and crop suitability.
-- Uncertainty about market prices and selling opportunities.
-- Exposure to changing weather conditions and climate-related risks.
-- Difficulty finding relevant government schemes and understanding their benefits.
-- Limited access to information about agricultural machinery and rental services.
+Krishi Setu aims to reduce the gap between farmers and useful agricultural information. It helps farmers explore crop suitability, compare mandi prices, understand weather conditions, access government scheme information, ask farming-related questions through AI Sahayak and find agricultural machinery through Krishi Yantra.
 
-Krishi Setu is designed to address these information gaps by providing a centralized platform where farmers can explore relevant agricultural insights and services.
+## 3. 🚀 Key Features
 
-## 👨‍🌾 3. Who Is It For?
+| Module | Purpose |
+|---|---|
+| Smart Mandi Decision Engine | Helps farmers compare mandi prices and explore suitable markets. |
+| Crop Opportunity Engine | Provides crop suitability insights using soil and agricultural information. |
+| Climate Risk Engine | Helps farmers understand weather conditions and potential climate risks. |
+| Yojanaye | Provides information about government schemes and farmer support programmes. |
+| Village Agriculture Dashboard | Presents village-level agricultural information. |
+| AI Sahayak | AI-powered assistant for farming-related questions. |
+| Soil Information | Provides soil properties and soil-related assessment information. |
+| Weather Information | Displays weather conditions and forecasts. |
+| Krishi Yantra | Connects farmers with agricultural machinery rental providers and booking services. |
 
-Krishi Setu is primarily designed for:
+## 4. 🛠️ Technology Stack
 
-- **Farmers:** To access agricultural information and make informed farming decisions.
-- **Agricultural Machinery Providers:** To manage machinery listings and rental-related bookings through Krishi Yantra.
-- **Agricultural Service Users:** To explore available agricultural services and resources.
-- **Administrators:** To manage platform information, users, listings, and relevant activities.
+| Technology | Purpose |
+|---|---|
+| React | Frontend user interface |
+| JavaScript | Frontend functionality |
+| Vite | Frontend development and build tool |
+| Tailwind CSS | User interface styling |
+| Node.js | Backend runtime |
+| Express.js | Backend APIs and server |
+| TypeScript | Type-safe backend development |
+| MongoDB | Database |
+| Mongoose | MongoDB object modelling |
+| Zod | Data validation |
+| Gemini API | AI Sahayak integration |
+| Vitest & Supertest | Application and API testing |
+| Git & GitHub | Version control and source code management |
 
-The interface is designed with simplicity and accessibility in mind, keeping farmers as the primary users.
+## 5. 📂 Project File Structure
 
-## ⚙️ 4. How Does Krishi Setu Work?
-
-Krishi Setu works by bringing together agricultural information from available data sources, processing relevant inputs through backend services, and presenting understandable results through its frontend interface.
-
-Its general workflow is:
-
-1. **Information Input:** The platform receives relevant information such as farmer inputs, location, crop details, soil parameters, and other available agricultural data.
-2. **Data Processing:** Backend services validate and process the information using defined business rules and decision-support logic.
-3. **Agricultural Intelligence:** Different modules analyze relevant information to generate market insights, crop suitability results, weather advisories, and other useful outputs.
-4. **Information Presentation:** The processed results are presented through a farmer-friendly dashboard.
-5. **Decision Support:** Farmers can use these insights to better understand available options and make their own informed decisions.
-
-Krishi Setu is designed as a decision-support platform. It provides information and guidance rather than guaranteeing crop yields, profits, or market outcomes.
-
-## 🚜 5. Core Agricultural Services
-
-### 📊 Smart Mandi Decision Engine
-
-Helps farmers explore agricultural market information and compare available mandi prices.
-
-It also considers available transportation and distance information to help farmers understand the potential costs associated with selling produce at different markets.
-
-**Purpose:** To support more informed market and selling decisions.
-
-### 🌾 Crop Opportunity Engine
-
-Helps farmers explore crop suitability based on available soil, environmental, and agricultural information.
-
-It uses defined decision rules and relevant parameters to provide crop suitability insights.
-
-**Purpose:** To help farmers understand which crops may be suitable for their farming conditions.
-
-### 🌦️ Climate Risk Engine
-
-Provides weather information, forecasts, and agricultural advisories based on available weather data.
-
-It helps farmers understand weather conditions that may affect farming activities.
-
-**Purpose:** To improve awareness of weather-related agricultural risks.
-
-### 🧪 Soil Information
-
-Provides information about important soil parameters such as pH, Nitrogen, Phosphorus, Potassium, and other available soil properties.
-
-This information supports soil understanding and crop suitability assessment.
-
-**Purpose:** To help farmers make decisions with better awareness of their soil conditions.
-
-### 🏛️ Yojanaye – Government Support
-
-Brings agriculture-related government schemes and support programme information into one place.
-
-Farmers can explore available scheme details, eligibility information, and application-related guidance where available.
-
-**Purpose:** To make government support information easier to discover and understand.
-
-### 🏘️ Village Agriculture Dashboard
-
-Provides a centralized view of relevant village-level agricultural information.
-
-It aims to help users explore local agricultural conditions and available insights.
-
-**Purpose:** To make local agricultural information more accessible.
-
-### 🤖 AI Sahayak
-
-An AI-powered agricultural assistant that allows farmers to ask farming-related questions in Hindi or English.
-
-It is designed to provide simple, understandable responses using agricultural knowledge and available information.
-
-**Purpose:** To make agricultural guidance easier to access through natural language interaction.
-
-### 🚜 Krishi Yantra – Agricultural Machinery Rental and Booking
-
-Krishi Yantra is the agricultural machinery rental and booking module within Krishi Setu.
-
-It connects farmers who need agricultural machinery with providers who offer machinery rental services.
-
-Farmers can explore machinery listings and booking options, while providers can manage their listings, operators, and bookings.
-
-**Purpose:** To improve access to agricultural machinery through a digital rental and booking platform.
-
-## 💻 6. How Is Krishi Setu Built?
-
-Krishi Setu follows a full-stack web application architecture consisting of three major layers and an AI integration component.
-
-### 🎨 Frontend – User Interface
-
-The frontend is responsible for everything users interact with.
-
-It provides the dashboard, navigation, forms, agricultural information pages, and interfaces for different services.
-
-**Technologies:** React, JavaScript (JSX), Vite and Tailwind CSS.
-
-**JavaScript Usage:** JavaScript is used to implement frontend functionality, handle user interactions, manage application logic, and build dynamic React components.
-
-### ⚙️ Backend – Application Logic
-
-The backend handles the core processing of the platform.
-
-It manages API requests, user authentication, data validation, business rules, agricultural modules, and communication with the database.
-
-**Technologies:** Node.js, Express.js, TypeScript and Zod.
-
-**TypeScript Usage:** TypeScript is used for backend development. It is built on JavaScript and adds static typing to help structure and validate application code.
-
-### 🗄️ Database – Data Management
-
-The database stores and manages application information such as user accounts, agricultural records, mandi information, machinery listings, bookings, and other platform data.
-
-**Technology:** MongoDB with Mongoose.
-
-### 🤖 AI Integration
-
-The AI Sahayak module uses AI integration to understand agricultural questions and generate helpful responses.
-
-**Technology:** Gemini API with agricultural knowledge grounding and fallback handling.
-
-## 🛠️ 7. Technology Overview
-
-| Component                     | Technology        |
-| ----------------------------- | ----------------- |
-| Frontend Framework            | React             |
-| Frontend Programming Language | JavaScript (JSX)  |
-| Development Server            | Vite              |
-| Styling                       | Tailwind CSS      |
-| Backend Runtime               | Node.js           |
-| Backend Framework             | Express.js        |
-| Backend Programming Language  | TypeScript        |
-| Database                      | MongoDB           |
-| Database ODM                  | Mongoose          |
-| Data Validation               | Zod               |
-| AI Integration                | Gemini API        |
-| Automated Testing             | Vitest, Supertest |
-| Version Control               | Git and GitHub    |
-
-### 💡 Is JavaScript Used in Krishi Setu?
-
-**Yes, JavaScript is used in Krishi Setu.**
-
-- **Frontend:** JavaScript with React and JSX is used to build the user interface and handle user interactions.
-- **Backend:** TypeScript is used with Node.js and Express.js. TypeScript is a superset of JavaScript that adds static typing.
-
-Therefore, JavaScript is an important part of the project's technology stack, even though the backend code is primarily written in TypeScript.
-
-## 🏗️ Project Architecture
+Krishi Setu is organized into separate frontend, backend and presentation directories.
 
 ```text
-                    🌾 KRISHI SETU
-                           |
-             +-------------+-------------+
-             |                           |
-         🎨 Frontend                  ⚙️ Backend
-             |                           |
-       React + JavaScript          Node.js + TypeScript
-             |                           |
-        Vite + Tailwind              Express.js APIs
-                                         |
-                              +----------+----------+
-                              |                     |
-                          🗄️ MongoDB             🤖 Gemini API
-                              |
-                       Agricultural Data
+Krishi-Setu/
+│
+├── frontend/
+│   └── React Application
+│       ├── src/
+│       │   ├── components/
+│       │   ├── pages/
+│       │   ├── modules/
+│       │   ├── context/
+│       │   └── API Integration
+│       │
+│       └── package.json
+│
+├── backend/
+│   └── Express + TypeScript Application
+│       ├── src/
+│       │   ├── modules/
+│       │   │   ├── auth/
+│       │   │   ├── crop/
+│       │   │   ├── mandi/
+│       │   │   ├── weather/
+│       │   │   ├── soil/
+│       │   │   ├── schemes/
+│       │   │   ├── village/
+│       │   │   ├── ai/
+│       │   │   ├── tasks/
+│       │   │   └── notifications/
+│       │   │
+│       │   ├── database/
+│       │   ├── middleware/
+│       │   └── shared utilities
+│       │
+│       └── package.json
+│
+├── presentation/
+│   └── Project presentation files
+│
+├── .gitignore
+└── README.md
 ```
 
-## 🚀 8. Project Objective and Vision
+*Note: This is a conceptual architecture overview. Some folder names are representative; actual internal paths may differ.*
 
-The objective of Krishi Setu is to make agricultural information more accessible, understandable, and useful for farmers.
+### Understanding the Frontend
 
-Instead of requiring farmers to navigate multiple disconnected information sources, the platform aims to provide a unified digital environment for agricultural advisory, market intelligence, weather awareness, government support, AI assistance, and machinery rental services.
+The `frontend/` directory contains everything farmers see and interact with.
 
-Its long-term vision is to support a more informed and digitally connected agricultural ecosystem.
+| Folder / Part | Responsibility |
+|---|---|
+| components/ | Reusable UI elements such as buttons, cards and headers. |
+| pages/ | Different screens of the application. |
+| modules/ | Interfaces for agricultural services. |
+| context/ | Shares common application state, such as language settings. |
+| API Integration | Communicates with backend APIs. |
+| package.json | Stores frontend dependencies and scripts. |
 
-## 📚 9. Project Information
+### Understanding the Backend
 
-**Official Project Title:** Smart Agriculture Advisory and Market Intelligence Platform for Farmers
+The `backend/` directory handles application logic, API requests, authentication and database operations.
 
-**Platform Name:** Krishi Setu
+| Module | Responsibility |
+|---|---|
+| auth | User registration, login and authentication. |
+| crop | Crop information and suitability assessments. |
+| mandi | Mandi prices and market operations. |
+| weather | Weather information and forecasts. |
+| soil | Soil information and assessments. |
+| schemes | Government scheme information. |
+| village | Village-level agricultural information. |
+| ai | AI Sahayak functionality. |
+| tasks | Application task-related operations. |
+| notifications | User notifications. |
+| Krishi Yantra | Machinery listings, providers, operators and bookings. |
 
-**Project Type:** Academic Minor Project
+Other backend parts:
 
-**Department:** Computer Science and Engineering
+- **database:** Handles database connection and configuration.
+- **middleware:** Handles request processing and access control.
+- **shared utilities:** Contains reusable functions and common API responses.
+- **package.json:** Stores backend dependencies and scripts.
 
-**Institution:** Oriental Institute of Science and Technology, Bhopal
+## 6. 🔄 How Does Krishi Setu Work?
+
+Example: A farmer wants to check mandi prices.
+
+1. The farmer opens the Mandi section in the frontend.
+2. React sends an API request to the backend.
+3. Express receives the request and forwards it to the Mandi module.
+4. The backend retrieves the required information from MongoDB.
+5. The backend sends a response to the frontend.
+6. React displays the mandi information to the farmer.
+
+**In simple words:**
+
+- Frontend = What the farmer sees.
+- Backend = Application logic and processing.
+- API = Communication between frontend and backend.
+- Database = Where application data is stored.
+- AI Integration = Helps answer farming-related questions.
+
+## 7. ▶️ How to Run the Project
+
+**Backend:**
+
+```bash
+cd backend
+npm install
+npm run dev
+```
+
+**Frontend:**
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Configure the required environment variables and MongoDB connection before starting the application.
+
+## 8. 🎯 Project Objective and Vision
+
+The objective of Krishi Setu is to make agricultural information more accessible, understandable and useful for farmers.
+
+Our vision is to support a more informed and digitally connected agricultural ecosystem by bringing agricultural advisory, market intelligence, weather awareness, government support, AI assistance and machinery rental services together.
+
+Krishi Setu is a decision-support platform. It does not guarantee crop yields, profits or market outcomes.
+
+## 9. 📌 Project Information
+
+- **Project Name:** Krishi Setu
+- **Official Project Title:** Smart Agriculture Advisory and Market Intelligence Platform for Farmers
+- **Project Type:** B.Tech Minor Project
+- **Department:** Computer Science and Engineering
+- **Institution:** Oriental Institute of Science and Technology, Bhopal
 
 ---
 
-\<p align="center">
-&#x20; \<strong>🌱 Krishi Setu – Bridging the Gap Between Agricultural Information and Informed Farming Decisions.\</strong>
-\</p>
+**🌱 Krishi Setu – Bridging the Gap Between Agricultural Information and Informed Farming Decisions.**
