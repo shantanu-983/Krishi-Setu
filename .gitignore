@@ -1,11 +1,19 @@
+# Dependencies
 node_modules/
+
+# Build files
 dist/
-.env
-.env.local
-*.log
 coverage/
 .nyc_output/
 *.tsbuildinfo
 
+# Environment variables
+.env
 .env.*
 !.env.example
+
+# Logs
+*.log
+
+# Private user uploads and KYC documents
+backend/uploads/
