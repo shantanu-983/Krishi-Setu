@@ -1,6 +1,20 @@
+/**
+ * ============================================================================
+ * FILE: backend/src/config/database.ts
+ * PURPOSE: MongoDB (Mongoose) connection pooling aur disconnect manager.
+ *
+ * EXPORTS:
+ *   - `connectDatabase()`: Pool settings (max 50, min 10 sockets) ke saath DB
+ *     connect karta hai aur duplicate connection calls ko skip karta hai.
+ *   - `disconnectDatabase()`: Server shutdown ke waqt DB cleanly close karta hai.
+ *
+ * COMMUNICATES WITH: `backend/src/index.ts` aur `backend/src/config/env.ts`.
+ * ============================================================================
+ */
 import mongoose from 'mongoose';
 import { config } from './env';
 
+// Track karta hai ki DB abhi connected hai ya nahi
 let isConnected = false;
 
 export async function connectDatabase(): Promise<void> {

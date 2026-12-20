@@ -1,3 +1,16 @@
+/**
+ * ============================================================================
+ * FILE: backend/src/routes/docs.routes.ts
+ * PURPOSE: OpenAPI 3.0.3 API specification aur interactive Swagger UI page.
+ *
+ * ENDPOINTS:
+ *   - `GET /api/v1/openapi.json`: Raw OpenAPI JSON spec serve karta hai.
+ *   - `GET /api/v1/docs`: Swagger UI HTML page load karta hai jo `/api/v1/openapi.json`
+ *     padhkar browser mein endpoints test karne ki suvidha deta hai.
+ *
+ * COMMUNICATES WITH: `backend/src/app.ts`.
+ * ============================================================================
+ */
 import { Router, Request, Response } from 'express';
 
 export const docsRouter = Router();
@@ -203,7 +216,18 @@ export const openApiSpec = {
         summary: 'Search and filter active government agricultural support schemes',
         parameters: [
           { name: 'state', in: 'query', schema: { type: 'string' } },
-          { name: 'status', in: 'query', schema: { type: 'string', enum: ['ACTIVE', 'INACTIVE', 'REQUIRES_VERIFICATION'] } },
+          { name: 'district', in: 'query', schema: { type: 'string' } },
+          { name: 'category', in: 'query', schema: { type: 'string' } },
+          { name: 'governmentLevel', in: 'query', schema: { type: 'string', enum: ['CENTRAL', 'STATE', 'UT'] } },
+          { name: 'crop', in: 'query', schema: { type: 'string' } },
+          {
+            name: 'status',
+            in: 'query',
+            schema: {
+              type: 'string',
+              enum: ['ACTIVE', 'INACTIVE', 'EXPIRED', 'UPCOMING', 'UNDER_VERIFICATION', 'REQUIRES_VERIFICATION', 'ALL'],
+            },
+          },
           { name: 'search', in: 'query', schema: { type: 'string' } },
           { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
           { name: 'limit', in: 'query', schema: { type: 'integer', default: 20 } },
@@ -213,12 +237,39 @@ export const openApiSpec = {
         },
       },
     },
+    '/schemes/categories': {
+      get: {
+        summary: 'Get all 16 government support categories with active scheme counts',
+        responses: {
+          '200': { description: 'List of scheme categories with bilingual labels and active counts' },
+        },
+      },
+    },
+    '/schemes/recommendations': {
+      post: {
+        summary: 'Evaluate personalized rule-based scheme eligibility against farmer profile',
+        responses: {
+          '200': { description: 'Categorized eligibility results (ELIGIBLE, POTENTIALLY_ELIGIBLE, NOT_ELIGIBLE, NEEDS_VERIFICATION) with explanations and missing fields' },
+        },
+      },
+    },
+    '/schemes/admin/verification-queue': {
+      get: {
+        summary: 'Admin: Review schemes requiring verification, stale records, or duplicate candidates',
+        security: [{ BearerAuth: [] }],
+        responses: {
+          '200': { description: 'Verification queue and duplicate candidates' },
+          '401': { description: 'Unauthorized' },
+          '403': { description: 'Admin access required' },
+        },
+      },
+    },
     '/schemes/{id}': {
       get: {
-        summary: 'Get scheme details by ObjectId or schemeCode (e.g. PM-KISAN)',
+        summary: 'Get scheme details by ObjectId, schemeCode, or slug',
         parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
         responses: {
-          '200': { description: 'Full verified scheme details with official source URLs' },
+          '200': { description: 'Full verified scheme details with official source URLs and optional eligibility breakdown' },
           '404': { description: 'Scheme not found' },
         },
       },

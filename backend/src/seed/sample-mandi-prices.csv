@@ -1,0 +1,15 @@
+State,District,Market,Commodity,Variety,Grade,Arrival_Date,Min_Price,Max_Price,Modal_Price
+Uttar Pradesh,Lucknow,Mohanlalganj,Wheat,HD-2967,FAQ,12/11/2026,2450,2650,2580
+Uttar Pradesh,Lucknow,Aishbagh,Wheat,HD-2967,FAQ,12/11/2026,2500,2700,2610
+Uttar Pradesh,Barabanki,Barabanki,Wheat,HD-2967,FAQ,12/11/2026,2550,2750,2680
+Uttar Pradesh,Lucknow,Mohanlalganj,Mustard,Pusa Bold,FAQ,12/11/2026,5100,5400,5250
+Uttar Pradesh,Lucknow,Aishbagh,Mustard,Pusa Bold,FAQ,12/11/2026,5150,5450,5300
+Uttar Pradesh,Barabanki,Barabanki,Mustard,Pusa Bold,FAQ,12/11/2026,5200,5500,5380
+Uttar Pradesh,Lucknow,Mohanlalganj,Gram,JG-14,FAQ,12/11/2026,5800,6200,6000
+Uttar Pradesh,Lucknow,Aishbagh,Gram,JG-14,FAQ,12/11/2026,5850,6250,6050
+Uttar Pradesh,Barabanki,Barabanki,Gram,JG-14,FAQ,12/11/2026,5900,6300,6120
+Uttar Pradesh,Sitapur,Sitapur,Wheat,Common,FAQ,12/11/2026,2480,2620,2550
+Uttar Pradesh,Unnao,Unnao,Wheat,Common,FAQ,12/11/2026,2470,2630,2560
+Madhya Pradesh,Sehore,Sehore,Wheat,Sharbati,FAQ,12/11/2026,2900,3400,3150
+Madhya Pradesh,Bhopal,Bhopal,Wheat,Sharbati,FAQ,12/11/2026,2950,3450,3200
+Madhya Pradesh,Vidisha,Vidisha,Soyabean,Yellow,FAQ,12/11/2026,4400,4800,4650

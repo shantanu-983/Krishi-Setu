@@ -45,8 +45,8 @@ export class ErrorBoundary extends React.Component {
       const isDev = import.meta.env.DEV;
 
       return (
-        <div className="min-h-screen bg-[#eef4f7] dark:bg-[#0c121e] flex items-center justify-center p-4 sm:p-6 text-slate-800 dark:text-slate-100">
-          <div className="max-w-lg w-full bg-white dark:bg-[#111927] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl p-8 sm:p-10 text-center space-y-6">
+        <div className="min-h-screen bg-[#eef4f7] dark:bg-[#101B16] flex items-center justify-center p-4 sm:p-6 text-slate-800 dark:text-slate-100">
+          <div className="max-w-lg w-full bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200 dark:border-[#34483A] shadow-xl p-8 sm:p-10 text-center space-y-6">
             {/* Icon */}
             <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/50 flex items-center justify-center text-amber-700 dark:text-amber-400 text-3xl shadow-xs">
               ⚠️
@@ -54,20 +54,20 @@ export class ErrorBoundary extends React.Component {
 
             {/* Headline */}
             <div className="space-y-2">
-              <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white">
+              <h1 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-[#F3F7F1]">
                 Something went wrong
               </h1>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-[#B6C5B8]">
                 कृषि सेतु में एक अनपेक्षित समस्या आई है। कृपया पृष्ठ पुनः लोड करें या मुख्य पृष्ठ पर जाएँ।
               </p>
             </div>
 
             {/* Error Message Details in Dev */}
             {isDev && this.state.error && (
-              <div className="text-left bg-slate-50 dark:bg-slate-900/80 p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-mono text-red-600 dark:text-red-400 overflow-auto max-h-40">
+              <div className="text-left bg-slate-50 dark:bg-[#17251D]/80 p-4 rounded-xl border border-slate-200 dark:border-[#34483A] text-xs font-mono text-red-600 dark:text-red-400 overflow-auto max-h-40">
                 <p className="font-bold">{this.state.error.toString()}</p>
                 {this.state.errorInfo?.componentStack && (
-                  <pre className="mt-2 text-[10px] text-slate-500 dark:text-slate-400 whitespace-pre-wrap">
+                  <pre className="mt-2 text-[10px] text-slate-500 dark:text-[#B6C5B8] whitespace-pre-wrap">
                     {this.state.errorInfo.componentStack}
                   </pre>
                 )}
@@ -86,7 +86,7 @@ export class ErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleResetState}
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold tracking-wide transition cursor-pointer"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 dark:border-[#34483A] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold tracking-wide transition cursor-pointer"
               >
                 Reset to Home
               </button>

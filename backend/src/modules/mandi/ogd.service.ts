@@ -1,16 +1,14 @@
 /**
- * Smart Mandi Decision Engine — Official OGD India Ingestion Service
+ * ============================================================================
+ * MODULE: Official OGD India Ingestion Service (`ogd.service.ts`)
+ * PURPOSE: Government of India Open Government Data (`data.gov.in`) se official
+ *          mandi daily prices fetch karke `MandiPrice` aur `DataSyncLog` update karta hai.
  *
- * Sourced directly from official Open Government Data (data.gov.in):
- * Resource ID: 9ef84268-d588-465a-a308-a864a43d0070
- * Dataset: "Current Daily Price of Various Commodities from Various Markets (Mandi)"
- *
- * STRICT PROJECT CONSTRAINTS:
- *  - Third-party Agmarknet wrappers/scrapers are EXPLICITLY REJECTED and forbidden.
- *  - When OGD_API_KEY is not configured or rejected by data.gov.in (HTTP 403),
- *    the system MUST NOT crash or return HTTP 500.
- *  - Falls back gracefully to verified reference fixtures clearly labelled SYNTHETIC_DEMO.
- *  - Official government records are labelled OFFICIAL_GOVERNMENT.
+ * STRICT SAFETY & HONESTY RULES:
+ *   - Third-party wrappers/scrapers strictly blocked hain.
+ *   - `OGD_API_KEY` missing ya 403 hone par app crash nahi hota; clearly `BLOCKED`
+ *     ya `FALLBACK_DEMO_RETAINED` report karta hai.
+ * ============================================================================
  */
 
 import axios, { AxiosError } from 'axios';
@@ -18,9 +16,10 @@ import { config } from '../../config/env';
 import { Mandi } from '../../models/Mandi';
 import { Crop } from '../../models/Crop';
 import { MandiPrice } from '../../models/MandiPrice';
+import { DataSyncLog } from '../../models/DataSyncLog';
 
-export const OGD_RESOURCE_ID = '9ef84268-d588-465a-a308-a864a43d0070';
-export const OGD_BASE_URL = 'https://api.data.gov.in/resource';
+export const OGD_RESOURCE_ID = config.OGD_RESOURCE_ID || '9ef84268-d588-465a-a308-a864a43d0070';
+export const OGD_BASE_URL = config.OGD_BASE_URL || 'https://api.data.gov.in/resource';
 export const OGD_PORTAL_URL = 'https://www.data.gov.in/catalog/current-daily-price-various-commodities-various-markets-mandi';
 
 export interface OgdStatusResult {
@@ -43,6 +42,7 @@ export interface OgdRecord {
   market?: string;
   commodity?: string;
   variety?: string;
+  grade?: string;
   arrival_date?: string;
   min_price?: string | number;
   max_price?: string | number;
@@ -51,13 +51,16 @@ export interface OgdRecord {
 
 export interface OgdSyncResult {
   synced: number;
+  updated: number;
   skipped: number;
-  status: 'SUCCESS' | 'FALLBACK_DEMO_RETAINED' | 'FAILED';
+  failed: number;
+  status: 'SUCCESS' | 'FALLBACK_DEMO_RETAINED' | 'PARTIAL' | 'FAILED' | 'BLOCKED';
   message: string;
+  durationMs: number;
 }
 
 /**
- * Checks if the configured OGD_API_KEY is a placeholder or unobtained.
+ * Check karta hai ki configured `OGD_API_KEY` dummy placeholder toh nahi hai.
  */
 export function isPlaceholderKey(key: string | undefined): boolean {
   if (!key) return true;
@@ -72,7 +75,7 @@ export function isPlaceholderKey(key: string | undefined): boolean {
 }
 
 /**
- * Safely evaluates OGD India connection status without crashing or leaking keys.
+ * API key leak kiye bina data.gov.in gateway ka connection status check karta hai.
  */
 export async function checkOgdStatus(): Promise<OgdStatusResult> {
   const rawKey = config.OGD_API_KEY;
@@ -172,46 +175,167 @@ export async function checkOgdStatus(): Promise<OgdStatusResult> {
 }
 
 /**
- * Safely fetches and synchronizes official mandi prices for given state.
- * Never throws an uncaught error: if the key fails or network is offline,
- * logs diagnostic status and returns fallback sync summary.
+ * Exponential backoff retries ke saath data.gov.in API se ek paginated record batch fetch karta hai.
  */
-export async function syncOgdMandiPrices(state: string, limit = 50): Promise<OgdSyncResult> {
+async function fetchOgdPage(
+  apiKey: string,
+  options: {
+    limit: number;
+    offset: number;
+    state?: string;
+    district?: string;
+    commodity?: string;
+  },
+  retries = 2
+): Promise<OgdRecord[]> {
+  const url = `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`;
+  const params: Record<string, string | number> = {
+    'api-key': apiKey,
+    format: 'json',
+    limit: options.limit,
+    offset: options.offset,
+  };
+
+  if (options.state) params['filters[state]'] = options.state;
+  if (options.district) params['filters[district]'] = options.district;
+  if (options.commodity) params['filters[commodity]'] = options.commodity;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await axios.get(url, {
+        params,
+        timeout: config.EXTERNAL_API_TIMEOUT_MS,
+      });
+
+      const records = res.data?.records;
+      if (Array.isArray(records)) {
+        return records;
+      }
+      return [];
+    } catch (err: any) {
+      if (attempt < retries) {
+        const delay = Math.pow(2, attempt) * 1000;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        continue;
+      }
+      throw err;
+    }
+  }
+  return [];
+}
+
+/**
+ * Official OGD API se daily mandi prices pull karke `Mandi`, `Crop`, `MandiPrice` aur `DataSyncLog` sync karta hai.
+ */
+export async function syncOgdMandiPrices(
+  state = 'Uttar Pradesh',
+  limit = 50,
+  options: {
+    offset?: number;
+    district?: string;
+    commodity?: string;
+    triggeredBy?: string;
+  } = {}
+): Promise<OgdSyncResult> {
+  const startTime = Date.now();
   const rawKey = config.OGD_API_KEY;
+  const triggeredBy = options.triggeredBy || 'MANUAL_ADMIN';
+
   if (isPlaceholderKey(rawKey)) {
+    const durationMs = Date.now() - startTime;
+    // Log BLOCKED status to DataSyncLog for full audit compliance
+    try {
+      await DataSyncLog.create({
+        syncType: 'OGD_MANDI_PRICES',
+        status: 'FAILED',
+        recordsFetched: 0,
+        recordsInserted: 0,
+        recordsUpdated: 0,
+        recordsSkipped: 0,
+        recordsFailed: 0,
+        state,
+        sourceUrl: `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`,
+        startedAt: new Date(startTime),
+        completedAt: new Date(),
+        durationMs,
+        errorMessage: 'BLOCKED: OGD_API_KEY is not configured or pending data.gov.in key approval.',
+        triggeredBy,
+      });
+    } catch (_) {}
+
     return {
       synced: 0,
+      updated: 0,
       skipped: 0,
-      status: 'FALLBACK_DEMO_RETAINED',
-      message: 'OGD_API_KEY is not configured. Retaining authenticated SYNTHETIC_DEMO fixtures.',
+      failed: 0,
+      status: 'BLOCKED',
+      message: 'BLOCKED: OGD_API_KEY is not configured. Live government data sync is blocked until a valid API key is supplied.',
+      durationMs,
     };
   }
 
+  let recordsFetched: OgdRecord[] = [];
   try {
-    const res = await axios.get(`${OGD_BASE_URL}/${OGD_RESOURCE_ID}`, {
-      params: {
-        'api-key': rawKey,
-        format: 'json',
-        limit,
-        'filters[state]': state,
-      },
-      timeout: config.EXTERNAL_API_TIMEOUT_MS,
+    recordsFetched = await fetchOgdPage(rawKey!, {
+      limit,
+      offset: options.offset || 0,
+      state,
+      district: options.district,
+      commodity: options.commodity,
     });
+  } catch (netErr: any) {
+    const durationMs = Date.now() - startTime;
+    // Log failure
+    try {
+      await DataSyncLog.create({
+        syncType: 'OGD_MANDI_PRICES',
+        status: 'FAILED',
+        recordsFetched: 0,
+        recordsInserted: 0,
+        recordsUpdated: 0,
+        recordsSkipped: 0,
+        recordsFailed: 0,
+        state,
+        sourceUrl: `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`,
+        startedAt: new Date(startTime),
+        completedAt: new Date(),
+        durationMs,
+        errorMessage: netErr.message || String(netErr),
+        triggeredBy,
+      });
+    } catch (_) {}
 
-    const records: OgdRecord[] = res.data?.records || [];
-    if (!Array.isArray(records) || records.length === 0) {
-      return {
-        synced: 0,
-        skipped: 0,
-        status: 'SUCCESS',
-        message: `No new mandi price records returned by OGD for state ${state}.`,
-      };
-    }
+    return {
+      synced: 0,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+      status: 'FALLBACK_DEMO_RETAINED',
+      message: `OGD sync safely avoided breaking: ${netErr.message || String(netErr)}. Retaining reference fixtures.`,
+      durationMs,
+    };
+  }
 
-    let synced = 0;
-    let skipped = 0;
+  if (recordsFetched.length === 0) {
+    const durationMs = Date.now() - startTime;
+    return {
+      synced: 0,
+      updated: 0,
+      skipped: 0,
+      failed: 0,
+      status: 'SUCCESS',
+      message: `No new mandi price records returned by OGD for state ${state}.`,
+      durationMs,
+    };
+  }
 
-    for (const rec of records) {
+  let synced = 0;
+  let updated = 0;
+  let skipped = 0;
+  let failed = 0;
+
+  for (const rec of recordsFetched) {
+    try {
       if (!rec.market || !rec.commodity || !rec.modal_price) {
         skipped++;
         continue;
@@ -231,6 +355,9 @@ export async function syncOgdMandiPrices(state: string, limit = 50): Promise<Ogd
             name: rec.market.trim(),
             state: rec.state?.trim() || state,
             district: rec.district?.trim() || 'General',
+            latitude: 26.8467,
+            longitude: 80.9462,
+            coordinatesVerified: false,
             isActive: true,
           },
         },
@@ -238,13 +365,18 @@ export async function syncOgdMandiPrices(state: string, limit = 50): Promise<Ogd
       );
 
       // Find or create Crop
+      const cropName = rec.commodity.trim().replace(/\s*\(.*?\)\s*/g, '');
       const crop = await Crop.findOneAndUpdate(
-        { name: { $regex: new RegExp(`^${rec.commodity.trim()}$`, 'i') } },
+        { name: { $regex: new RegExp(`^${cropName}$`, 'i') } },
         {
           $setOnInsert: {
-            name: rec.commodity.trim(),
+            name: cropName,
             category: 'OTHER',
             seasons: ['RABI', 'KHARIF'],
+            conditions: {
+              waterRequirement: 'MEDIUM',
+              soilTypes: ['Alluvial', 'Loamy'],
+            },
             isActive: true,
             conditionsVerified: false,
           },
@@ -253,35 +385,90 @@ export async function syncOgdMandiPrices(state: string, limit = 50): Promise<Ogd
       );
 
       const obsDate = rec.arrival_date ? new Date(rec.arrival_date) : new Date();
+      const validDate = isNaN(obsDate.getTime()) ? new Date() : obsDate;
+      const startOfDay = new Date(validDate);
+      startOfDay.setUTCHours(0, 0, 0, 0);
+      const endOfDay = new Date(validDate);
+      endOfDay.setUTCHours(23, 59, 59, 999);
 
-      await MandiPrice.create({
+      const variety = rec.variety?.trim() || 'Common';
+
+      // Check if price record exists for this day
+      const existing = await MandiPrice.findOne({
         mandiId: mandi._id,
         cropId: crop._id,
-        modalPriceInr: modalPrice,
-        minPriceInr: Number(rec.min_price) || modalPrice,
-        maxPriceInr: Number(rec.max_price) || modalPrice,
-        unit: 'quintal',
-        observationDate: isNaN(obsDate.getTime()) ? new Date() : obsDate,
-        dataType: 'VERIFIED_LIVE',
-        sourceName: 'Open Government Data (data.gov.in)',
-        retrievedAt: new Date(),
+        variety,
+        observationDate: { $gte: startOfDay, $lte: endOfDay },
       });
 
-      synced++;
+      if (existing) {
+        existing.modalPriceInr = modalPrice;
+        existing.minPriceInr = Number(rec.min_price) || modalPrice;
+        existing.maxPriceInr = Number(rec.max_price) || modalPrice;
+        existing.grade = rec.grade?.trim() || existing.grade;
+        existing.dataType = 'OFFICIAL_OGD';
+        existing.sourceName = 'Open Government Data (data.gov.in)';
+        existing.sourceUrl = `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`;
+        existing.retrievedAt = new Date();
+        await existing.save();
+        updated++;
+      } else {
+        await MandiPrice.create({
+          mandiId: mandi._id,
+          cropId: crop._id,
+          variety,
+          grade: rec.grade?.trim() || 'FAQ',
+          modalPriceInr: modalPrice,
+          minPriceInr: Number(rec.min_price) || modalPrice,
+          maxPriceInr: Number(rec.max_price) || modalPrice,
+          unit: 'quintal',
+          observationDate: startOfDay,
+          dataType: 'OFFICIAL_OGD',
+          sourceName: 'Open Government Data (data.gov.in)',
+          sourceUrl: `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`,
+          retrievedAt: new Date(),
+        });
+        synced++;
+      }
+    } catch (itemErr) {
+      failed++;
     }
-
-    return {
-      synced,
-      skipped,
-      status: 'SUCCESS',
-      message: `Synchronized ${synced} official government mandi price records from data.gov.in.`,
-    };
-  } catch (err: any) {
-    return {
-      synced: 0,
-      skipped: 0,
-      status: 'FALLBACK_DEMO_RETAINED',
-      message: `OGD sync safely avoided breaking: ${err.message || String(err)}. Retaining reference fixtures.`,
-    };
   }
+
+  const durationMs = Date.now() - startTime;
+  const syncStatus = failed === 0 ? 'SUCCESS' : synced > 0 ? 'PARTIAL' : 'FAILED';
+
+  // Log in DataSyncLog
+  try {
+    await DataSyncLog.create({
+      syncType: 'OGD_MANDI_PRICES',
+      status: syncStatus,
+      recordsFetched: recordsFetched.length,
+      recordsInserted: synced,
+      recordsUpdated: updated,
+      recordsSkipped: skipped,
+      recordsFailed: failed,
+      state,
+      sourceUrl: `${OGD_BASE_URL}/${OGD_RESOURCE_ID}`,
+      startedAt: new Date(startTime),
+      completedAt: new Date(),
+      durationMs,
+      triggeredBy,
+      details: {
+        recordsCount: recordsFetched.length,
+      },
+    });
+  } catch (logErr) {
+    console.error('Failed to write OGD sync log:', logErr);
+  }
+
+  return {
+    synced,
+    updated,
+    skipped,
+    failed,
+    status: syncStatus,
+    message: `Synchronized ${synced} new and updated ${updated} official mandi prices from data.gov.in.`,
+    durationMs,
+  };
 }

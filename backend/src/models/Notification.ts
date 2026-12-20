@@ -1,3 +1,14 @@
+/**
+ * ============================================================================
+ * MODEL: Notification (`notifications` collection)
+ * PURPOSE: Farmer ko dikhne wale WEATHER, TASK, SCHEME, aur MANDI alerts +
+ *          read/unread tracking store karta hai.
+ *
+ * RELATIONSHIPS & INDEXES:
+ *   - `userId -> User` (nullable: global alerts vs user-specific alerts).
+ *   - Index `{ userId, isRead, createdAt: -1 }` badge count aur drawer list fast karta hai.
+ * ============================================================================
+ */
 import { Schema, model, Document, Types } from 'mongoose';
 
 export type NotificationCategory = 'WEATHER' | 'TASK' | 'SCHEME' | 'MANDI' | 'GENERAL';

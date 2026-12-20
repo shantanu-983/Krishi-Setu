@@ -1,3 +1,12 @@
+/**
+ * ============================================================================
+ * MODULE: Village Hub Routes (`backend/src/modules/village/village.routes.ts`)
+ * PURPOSE: Pilot villages ki list, individual village profile, aur multi-module
+ *          Village Agriculture Dashboard API endpoints serve karta hai (`/api/v1/villages/*`).
+ *
+ * COMMUNICATES WITH: `models/Village.ts`, `village.service.ts`, `shared/validators.ts`.
+ * ============================================================================
+ */
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { Village } from '../../models/Village';
@@ -7,7 +16,7 @@ import { paginationSchema } from '../../shared/validators';
 
 export const villageRouter = Router();
 
-// GET /villages
+// GET /api/v1/villages — State/District filter ke saath paginated active villages list
 villageRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page, limit } = paginationSchema.parse(req.query);
@@ -30,7 +39,7 @@ villageRouter.get('/', async (req: Request, res: Response, next: NextFunction) =
   } catch (e) { return next(e); }
 });
 
-// GET /villages/:id
+// GET /api/v1/villages/:id — Specific village ki metadata fetch karna
 villageRouter.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -45,7 +54,7 @@ villageRouter.get('/:id', async (req: Request, res: Response, next: NextFunction
   } catch (e) { return next(e); }
 });
 
-// GET /villages/:id/dashboard
+// GET /api/v1/villages/:id/dashboard — Weather, Mandi, Crops aur Schemes ko aggregate karke dikhana
 villageRouter.get(
   '/:id/dashboard',
   async (req: Request, res: Response, next: NextFunction) => {

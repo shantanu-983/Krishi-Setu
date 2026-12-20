@@ -1,3 +1,15 @@
+/**
+ * ============================================================================
+ * MODEL: Crop (`crops` collection)
+ * PURPOSE: Verified agronomic crop master (seasons, temperature/pH/water need,
+ *          soil compatibility, aur OGD/Agmarknet commodity aliases).
+ *
+ * RELATIONSHIPS & INDEXES:
+ *   - Referenced by: `MandiPrice.cropId`, `DecisionResult.cropId`, `ConfirmedDecision.cropId`.
+ *   - `conditionsVerified`: Sirf verified crop conditions hi scoring engine use karta hai.
+ *   - Indexes: Unique `name`, `seasons`, aur `category`.
+ * ============================================================================
+ */
 import { Schema, model, Document, Types } from 'mongoose';
 
 // ─── Crop Model ────────────────────────────────────────────────────────────────

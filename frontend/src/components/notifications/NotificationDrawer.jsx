@@ -104,18 +104,18 @@ export default function NotificationDrawer({
 
       {/* Slide-over Drawer Panel */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-        <div className="w-screen max-w-md bg-white dark:bg-[#111927] shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col">
+        <div className="w-screen max-w-md bg-white dark:bg-[#1E3025] shadow-2xl border-l border-slate-200 dark:border-[#34483A] flex flex-col">
           {/* Drawer Header */}
-          <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <div className="p-6 border-b border-slate-100 dark:border-[#34483A] flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 flex items-center justify-center text-xl">
                 <i className="ri-notification-3-line"></i>
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-[#F3F7F1]">
                   {t('notifications')}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-[#B6C5B8]">
                   {unreadCount > 0
                     ? `${unreadCount} ${t('unreadAlerts') || 'unread alerts'}`
                     : t('allCaughtUp') || 'All caught up'}
@@ -148,19 +148,19 @@ export default function NotificationDrawer({
             {loading ? (
               <div className="py-16 text-center space-y-3">
                 <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                <p className="text-xs text-slate-500 dark:text-[#B6C5B8] font-medium">
                   {t('loadingAlerts') || 'Checking live advisories and farm updates...'}
                 </p>
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-20 text-center space-y-3">
-                <div className="w-14 h-14 rounded-3xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center text-3xl mx-auto">
+                <div className="w-14 h-14 rounded-3xl bg-slate-100 dark:bg-[#17251D] text-slate-400 flex items-center justify-center text-3xl mx-auto">
                   <i className="ri-checkbox-circle-line"></i>
                 </div>
                 <p className="text-sm font-bold text-slate-800 dark:text-slate-200">
                   {t('noNewNotifications') || 'No new alerts'}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                <p className="text-xs text-slate-500 dark:text-[#B6C5B8] max-w-xs mx-auto">
                   {t('noNotificationsDesc') || 'Your fields and mandi prices are stable. Check back soon for weather warnings and scheme deadlines.'}
                 </p>
               </div>
@@ -176,12 +176,12 @@ export default function NotificationDrawer({
                     key={item.id}
                     className={`rounded-2xl p-4 border transition-all ${
                       isRead
-                        ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/60 dark:border-slate-800 opacity-80'
+                        ? 'bg-slate-50/70 dark:bg-[#17251D]/70 border-slate-200/60 dark:border-[#34483A] opacity-80'
                         : isAlert
                         ? 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60 shadow-xs'
                         : isWarning
                         ? 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60 shadow-xs'
-                        : 'bg-white dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700/80 shadow-xs'
+                        : 'bg-white dark:bg-[#17251D] border-slate-200/80 dark:border-[#34483A]/80 shadow-xs'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3 mb-2">
@@ -206,7 +206,7 @@ export default function NotificationDrawer({
                       </span>
                     </div>
 
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-[#F3F7F1] leading-snug">
                       {item.title}
                     </h4>
                     <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
@@ -214,8 +214,8 @@ export default function NotificationDrawer({
                     </p>
 
                     {item.actionType && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                      <div className="mt-3 pt-2.5 border-t border-slate-200/60 dark:border-[#34483A]/60 flex items-center justify-between">
+                        <span className="text-[10px] text-slate-500 dark:text-[#B6C5B8] font-medium">
                           {item.actionLabel || 'Action required'}
                         </span>
                         <button
@@ -235,8 +235,8 @@ export default function NotificationDrawer({
           </div>
 
           {/* Drawer Footer */}
-          <div className="p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#111927]">
-            <p className="text-[10px] text-slate-500 dark:text-slate-400 text-center">
+          <div className="p-4 border-t border-slate-100 dark:border-[#34483A] bg-slate-50/50 dark:bg-[#1E3025]">
+            <p className="text-[10px] text-slate-500 dark:text-[#B6C5B8] text-center">
               Alerts update dynamically from Open-Meteo, ICAR Crop Calendar & APMC Mandis.
             </p>
           </div>

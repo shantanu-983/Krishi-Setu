@@ -1,6 +1,29 @@
+/**
+ * ============================================================================
+ * MODEL: FarmTask (`farmtasks` collection)
+ * PURPOSE: Farmer ki personal kheti worklist / task tracker (Sowing, Irrigation,
+ *          Fertilizer, Harvesting, etc.) with priority aur completion tracking.
+ *
+ * RELATIONSHIPS & INDEXES:
+ *   - `userId -> User` (strictly per-user isolated queries).
+ *   - Indexes: `{ userId, dueDate }`, `{ userId, completed }`, `{ userId, category, dueDate }`.
+ * ============================================================================
+ */
 import { Schema, model, Document, Types } from 'mongoose';
 
-export type TaskCategory = 'SOWING' | 'IRRIGATION' | 'FERTILIZER' | 'PEST_CONTROL' | 'HARVESTING' | 'GENERAL';
+export const TASK_CATEGORIES = [
+  'SOWING',
+  'IRRIGATION',
+  'FERTILIZER',
+  'PEST_CONTROL',
+  'WEED_MANAGEMENT',
+  'HARVESTING',
+  'SOIL_TESTING',
+  'CUSTOM',
+  'GENERAL',
+] as const;
+
+export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface IFarmTask extends Document {
@@ -10,6 +33,9 @@ export interface IFarmTask extends Document {
   category: TaskCategory;
   priority: TaskPriority;
   dueDate: Date;
+  startTime?: string;
+  endTime?: string;
+  location?: string;
   completed: boolean;
   completedAt?: Date;
   notes?: string;
@@ -37,7 +63,7 @@ const farmTaskSchema = new Schema<IFarmTask>(
     },
     category: {
       type: String,
-      enum: ['SOWING', 'IRRIGATION', 'FERTILIZER', 'PEST_CONTROL', 'HARVESTING', 'GENERAL'],
+      enum: TASK_CATEGORIES,
       default: 'GENERAL',
       index: true,
     },
@@ -50,6 +76,21 @@ const farmTaskSchema = new Schema<IFarmTask>(
       type: Date,
       required: true,
       index: true,
+    },
+    startTime: {
+      type: String,
+      trim: true,
+      maxlength: 10,
+    },
+    endTime: {
+      type: String,
+      trim: true,
+      maxlength: 10,
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 200,
     },
     completed: {
       type: Boolean,
@@ -72,5 +113,6 @@ const farmTaskSchema = new Schema<IFarmTask>(
 
 farmTaskSchema.index({ userId: 1, dueDate: 1 });
 farmTaskSchema.index({ userId: 1, completed: 1 });
+farmTaskSchema.index({ userId: 1, category: 1, dueDate: 1 });
 
 export const FarmTask = model<IFarmTask>('FarmTask', farmTaskSchema);

@@ -1,20 +1,14 @@
 /**
- * Smart Mandi Decision Engine — Service
+ * ============================================================================
+ * MODULE: Simple Mandi Price Comparison Service (`mandi.service.ts`)
+ * PURPOSE: Farmer dwara manual enter kiye gaye transport/other costs aur latest
+ *          `Modal Price` ke basis par net realization (`Gross - Costs`) nikalta hai.
  *
- * Calculates transparent estimated net realization for selling a crop at a mandi.
- *
- * Formula (confirmed, not MOS):
- *   Gross Sale Value = Modal Price (₹/quintal) × Quantity (quintals)
- *   Net Realization  = Gross Sale Value − Transport Cost − Other Selling Costs
- *
- * Rules enforced here:
- *  - Modal price only; never silently substitute min/max if modal is missing.
- *  - Quantity must be > 0.
- *  - Costs must be ≥ 0.
- *  - Blank cost = unknown (not zero) → result is labelled INCOMPLETE.
- *  - Explicitly entered 0 is valid.
- *  - Result is always labelled ESTIMATE.
- *  - No MOS formula is computed (pending guide approval).
+ * STRICT PROVENANCE RULES:
+ *   - Sirf Modal price use hota hai; missing ho toh min/max substitute nahi hota.
+ *   - Blank cost = unknown (`null`), zero nahi -> calculation `INCOMPLETE` label hota hai.
+ *   - Har output `ESTIMATE` mark hota hai.
+ * ============================================================================
  */
 
 import { Types } from 'mongoose';
@@ -77,12 +71,15 @@ export interface MandiComparisonResult {
   generatedAt: string;
 }
 
-// ─── Service ───────────────────────────────────────────────────────────────────
+// ─── Main Comparison Entrypoint ────────────────────────────────────────────────
 
+/**
+ * Multiple mandis ke liye crop quantity par expected net realization compare karta hai.
+ */
 export async function compareMandis(
   input: MandiComparisonInput
 ): Promise<MandiComparisonResult> {
-  // 1. Validate quantity
+  // 1. Quantity aur mandi list limits check karte hain
   if (input.quantityQuintals <= 0) {
     throw new ValidationError('Quantity must be greater than 0 quintals');
   }
@@ -93,11 +90,11 @@ export async function compareMandis(
     throw new ValidationError('At most 10 mandis can be compared at once');
   }
 
-  // 2. Load crop
+  // 2. Database se selected Crop load karte hain
   const crop = await Crop.findById(input.cropId);
   if (!crop) throw new NotFoundError('Crop');
 
-  // 3. Process each mandi
+  // 3. Har mandi ka calculation parallel chalate hain
   const results: SingleMandiResult[] = await Promise.all(
     input.mandiEntries.map((entry) =>
       processMandiEntry(entry, crop, input.quantityQuintals)
@@ -117,12 +114,15 @@ export async function compareMandis(
   };
 }
 
+/**
+ * Ek mandi ke liye cost validate karta hai, latest `MandiPrice` fetch karta hai aur result banata hai.
+ */
 async function processMandiEntry(
   entry: MandiComparisonInput['mandiEntries'][number],
   crop: ICrop,
   quantityQuintals: number
 ): Promise<SingleMandiResult> {
-  // Validate costs
+  // Transport aur selling costs negative nahi ho sakte
   if (entry.transportCostInr !== null && entry.transportCostInr < 0) {
     throw new ValidationError(
       `Transport cost cannot be negative for mandi ${entry.mandiId}`
@@ -134,11 +134,10 @@ async function processMandiEntry(
     );
   }
 
-  // Load mandi
+  // Mandi details aur us crop ka sabse latest price fetch karte hain
   const mandi = await Mandi.findById(entry.mandiId);
   if (!mandi) throw new NotFoundError(`Mandi (id: ${entry.mandiId})`);
 
-  // Find most recent price record for this mandi + crop
   const priceRecord = await MandiPrice.findOne({
     mandiId: mandi._id,
     cropId: crop._id,
@@ -149,6 +148,9 @@ async function processMandiEntry(
   return buildResult(mandi, crop, priceRecord, entry, quantityQuintals);
 }
 
+/**
+ * Price freshness check karke final Gross Value aur Net Realization result object assemble karta hai.
+ */
 function buildResult(
   mandi: IMandi,
   crop: ICrop,
@@ -158,7 +160,7 @@ function buildResult(
 ): SingleMandiResult {
   const missingFields: string[] = [];
 
-  // ── Price info ──────────────────────────────────────────────────────────────
+  // ── Price aur Freshness Info ────────────────────────────────────────────────
   let modalPrice: number | null = null;
   let priceIsStale = false;
   let priceAgeHours: number | null = null;
@@ -191,11 +193,11 @@ function buildResult(
     }
   }
 
-  // ── Costs ───────────────────────────────────────────────────────────────────
+  // ── User-Entered Costs Check ────────────────────────────────────────────────
   if (entry.transportCostInr === null) missingFields.push('transport_cost');
   if (entry.otherCostsInr === null) missingFields.push('other_costs');
 
-  // ── Calculation ─────────────────────────────────────────────────────────────
+  // ── Net Realization Calculation ─────────────────────────────────────────────
   let grossSaleValue: number | null = null;
   let totalCosts: number | null = null;
   let netRealization: number | null = null;
