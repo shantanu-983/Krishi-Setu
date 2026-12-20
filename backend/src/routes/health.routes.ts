@@ -1,3 +1,17 @@
+/**
+ * ============================================================================
+ * FILE: backend/src/routes/health.routes.ts
+ * PURPOSE: Server health check aur external data-source status endpoints.
+ *
+ * ENDPOINTS:
+ *   - `GET /api/v1/health`: MongoDB connection state check karke HTTP 200 (`ok`)
+ *     ya HTTP 503 (`degraded`) return karta hai (monitoring/uptime checks ke liye).
+ *   - `GET /api/v1/data-sources/status`: External APIs (OGD, Open-Meteo, SHC,
+ *     PM-KISAN, etc.) ki integration status list transparent dikhata hai.
+ *
+ * COMMUNICATES WITH: `backend/src/app.ts`, `mongoose`, `shared/errors.ts`.
+ * ============================================================================
+ */
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { successResponse } from '../shared/errors';

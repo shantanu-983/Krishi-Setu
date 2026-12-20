@@ -199,6 +199,30 @@ describe('Krishi Setu — Full REST API Endpoints (Supertest)', () => {
     expect(res.body.data.disclaimer).toBeTruthy();
   });
 
+  it('POST /api/v1/crop-assessments processes farmer input flow with location and water availability', async () => {
+    const res = await request(app)
+      .post('/api/v1/crop-assessments')
+      .send({
+        landArea: 3,
+        landAreaUnit: 'Acre',
+        state: 'Uttar Pradesh',
+        district: 'Lucknow',
+        waterSource: 'Borewell',
+        waterAvailability: 'Assured irrigation',
+        season: 'RABI',
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.geographicalRegion).toBe('Gangetic & Trans-Ganga Plains');
+    expect(res.body.data.soilProfile).toBeDefined();
+    expect(res.body.data.recommendations).toBeDefined();
+    expect(res.body.data.recommendations[0].suitability).toBe('Highly Suitable');
+    expect(res.body.data.recommendations[0].reasons.length).toBeGreaterThan(0);
+    expect(res.body.data.farmerInput.landArea).toBe(3);
+    expect(res.body.data.farmerInput.landAreaUnit).toBe('Acre');
+  });
+
   // ── 6. Weather Endpoints ─────────────────────────────────────────────────────
   it('GET /api/v1/weather fetches forecast via Open-Meteo', async () => {
     vi.mocked(axios.get).mockResolvedValueOnce({

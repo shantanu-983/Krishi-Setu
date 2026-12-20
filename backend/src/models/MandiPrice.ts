@@ -1,3 +1,15 @@
+/**
+ * ============================================================================
+ * MODEL: MandiPrice (`mandiprices` collection)
+ * PURPOSE: Har mandi + crop + date ke daily price quotes (`min`, `max`, `modal` Rs/quintal)
+ *          with mandatory `DataType` provenance tag.
+ *
+ * RELATIONSHIPS & INDEXES:
+ *   - `mandiId -> Mandi`, `cropId -> Crop`.
+ *   - `{ mandiId, cropId, observationDate: -1 }`: Latest price lookup aur price trend fast karta hai.
+ *   - `dataType` index: `OFFICIAL_OGD` vs `SYNTHETIC_DEMO` ko alag filter karne ke liye.
+ * ============================================================================
+ */
 import { Schema, model, Document, Types } from 'mongoose';
 import { DataType } from '../shared/provenance';
 
@@ -41,7 +53,7 @@ const mandiPriceSchema = new Schema<IMandiPrice>(
     dataType: {
       type: String,
       required: true,
-      enum: ['VERIFIED_LIVE', 'VERIFIED_HISTORICAL', 'SYNTHETIC_DEMO', 'MANUALLY_ENTERED', 'REQUIRES_VERIFICATION'],
+      enum: ['OFFICIAL_OGD', 'VERIFIED_LIVE', 'VERIFIED_HISTORICAL', 'SYNTHETIC_DEMO', 'MANUALLY_ENTERED', 'REQUIRES_VERIFICATION'],
     },
     sourceName: { type: String, required: true },
     sourceUrl: String,
@@ -54,6 +66,7 @@ const mandiPriceSchema = new Schema<IMandiPrice>(
 
 // Compound index: mandi + crop + date (allowing multiple varieties per day)
 mandiPriceSchema.index({ mandiId: 1, cropId: 1, observationDate: -1 });
+mandiPriceSchema.index({ mandiId: 1, cropId: 1, observationDate: 1, variety: 1 });
 mandiPriceSchema.index({ observationDate: -1 });
 mandiPriceSchema.index({ dataType: 1 });
 

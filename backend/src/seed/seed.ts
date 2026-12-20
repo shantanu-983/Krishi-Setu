@@ -24,6 +24,8 @@ import { Mandi } from '../models/Mandi';
 import { MandiPrice } from '../models/MandiPrice';
 import { Village } from '../models/Village';
 import { GovernmentScheme } from '../models/GovernmentScheme';
+import { VERIFIED_SCHEMES_DATASET } from '../modules/schemes/verified-schemes.data';
+import { administrativeService } from '../modules/location/administrative.service';
 
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI) {
@@ -143,6 +145,258 @@ async function seed() {
       ogdCommodityNames: ['Gram', 'Chickpea', 'GRAM', 'Chana'],
       isActive: true,
     },
+    {
+      name: 'Moong',
+      localName: 'Green Gram / Mung',
+      category: 'PULSE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 25, maxTempC: 38,
+        minRainfallMm: 300, maxRainfallMm: 600,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial'],
+        phMin: 6.2, phMax: 7.5,
+        waterRequirement: 'LOW',
+        notes: 'Short duration (60-70 days) pulse crop ideal for Zaid summer cultivation and soil enrichment.',
+      },
+      sourceReference: 'ICAR Pulse Production Guide — Table 3',
+      conditionsVerified: false,
+      ogdCommodityNames: ['Moong', 'MOONG', 'Green Gram'],
+      isActive: true,
+    },
+    {
+      name: 'Bajra',
+      localName: 'Pearl Millet',
+      category: 'CEREAL',
+      seasons: ['KHARIF'],
+      conditions: {
+        minTempC: 20, maxTempC: 38,
+        minRainfallMm: 250, maxRainfallMm: 600,
+        soilTypes: ['Sandy', 'Sandy Loam', 'Loamy'],
+        phMin: 6.5, phMax: 8.2,
+        waterRequirement: 'LOW',
+        notes: 'Drought-hardy nutrient-rich millet highly adapted to Western Dry and arid regions.',
+      },
+      sourceReference: 'ICAR Millets Bulletin 2023',
+      conditionsVerified: false,
+      ogdCommodityNames: ['Bajra', 'BAJRA', 'Pearl Millet'],
+      isActive: true,
+    },
+    {
+      name: 'Cotton',
+      localName: 'Kapas',
+      category: 'CASH_CROP',
+      seasons: ['KHARIF'],
+      conditions: {
+        minTempC: 21, maxTempC: 35,
+        minRainfallMm: 500, maxRainfallMm: 1100,
+        soilTypes: ['Black Cotton', 'Alluvial', 'Clay Loam'],
+        phMin: 6.0, phMax: 8.0,
+        waterRequirement: 'MEDIUM',
+        notes: 'Deep-rooting cash crop thriving in Vertisols and Black Cotton soils of Central Plateaus.',
+      },
+      sourceReference: 'CICR Nagpur Cotton Manual 2022',
+      conditionsVerified: false,
+      ogdCommodityNames: ['Cotton', 'COTTON', 'Kapas'],
+      isActive: true,
+    },
+    {
+      name: 'Maize',
+      localName: 'Makka',
+      category: 'CEREAL',
+      seasons: ['ZAID', 'KHARIF', 'RABI'],
+      conditions: {
+        minTempC: 20, maxTempC: 36,
+        minRainfallMm: 450, maxRainfallMm: 900,
+        soilTypes: ['Alluvial', 'Loamy', 'Sandy Loam'],
+        phMin: 5.8, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'Spring/Zaid maize with assured irrigation gives high cob yields; critical irrigation at tasseling and silking.',
+      },
+      sourceReference: 'ICAR-IIMR Ludhiana Spring Maize Cultivation Bulletin 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Maize', 'MAIZE', 'Makka'],
+      isActive: true,
+    },
+    {
+      name: 'Black Gram',
+      localName: 'Urad / Mash',
+      category: 'PULSE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 25, maxTempC: 38,
+        minRainfallMm: 350, maxRainfallMm: 650,
+        soilTypes: ['Loamy', 'Sandy Loam', 'Alluvial', 'Black Cotton'],
+        phMin: 6.5, phMax: 7.8,
+        waterRequirement: 'LOW',
+        notes: 'Summer pulse maturing in 65-75 days. Responds well to light, frequent irrigation; avoids water stagnation.',
+      },
+      sourceReference: 'ICAR-IIPR Kanpur Summer Urdbean Technologies 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Black Gram', 'Urad', 'URAD'],
+      isActive: true,
+    },
+    {
+      name: 'Cowpea',
+      localName: 'Lobia / Chauli',
+      category: 'PULSE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 24, maxTempC: 38,
+        minRainfallMm: 400, maxRainfallMm: 750,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial', 'Red Laterite'],
+        phMin: 5.5, phMax: 7.5,
+        waterRequirement: 'LOW',
+        notes: 'Drought-tolerant leguminous crop suitable for warm summer season. Good green pod yield and soil nitrogen fixation.',
+      },
+      sourceReference: 'ICAR-IARI Vegetable Cowpea Production Guide 2022',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Cowpea', 'Lobia', 'COWPEA'],
+      isActive: true,
+    },
+    {
+      name: 'Sesamum',
+      localName: 'Til / Gingelly',
+      category: 'OILSEED',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 25, maxTempC: 40,
+        minRainfallMm: 300, maxRainfallMm: 600,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'LOW',
+        notes: 'Heat and drought resilient summer oilseed. Sensitive to waterlogging; requires well-drained fertile loam.',
+      },
+      sourceReference: 'ICAR-IIOR Hyderabad Sesame Production Guidelines 2022',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Sesamum', 'Sesame', 'Til'],
+      isActive: true,
+    },
+    {
+      name: 'Cucumbar',
+      localName: 'Khira / Kakdi',
+      category: 'VEGETABLE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 22, maxTempC: 38,
+        minRainfallMm: 300, maxRainfallMm: 800,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'Fast-growing cucurbit thriving in warm summer weather with regular moisture supply.',
+      },
+      sourceReference: 'ICAR-IIVR Varanasi Cucurbits Production Manual 2022',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Cucumbar', 'Cucumber', 'Khira'],
+      isActive: true,
+    },
+    {
+      name: 'Karbuja',
+      localName: 'Kharbuja / Muskmelon',
+      category: 'FRUIT',
+      seasons: ['ZAID'],
+      conditions: {
+        minTempC: 24, maxTempC: 42,
+        minRainfallMm: 200, maxRainfallMm: 500,
+        soilTypes: ['Sandy', 'Sandy Loam', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'High sunshine and dry heat during ripening promote sweetness (TSS). Grown widely in riverbeds and sandy loams.',
+      },
+      sourceReference: 'ICAR-CIAH Bikaner Arid Fruits Technical Bulletin 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Karbuja', 'Muskmelon', 'Kharbuja'],
+      isActive: true,
+    },
+    {
+      name: 'Water Melon',
+      localName: 'Tarbooj',
+      category: 'FRUIT',
+      seasons: ['ZAID'],
+      conditions: {
+        minTempC: 24, maxTempC: 40,
+        minRainfallMm: 250, maxRainfallMm: 600,
+        soilTypes: ['Sandy Loam', 'Sandy', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'Warm long-season crop. Deep sandy loam river basins provide optimal soil temperature and moisture.',
+      },
+      sourceReference: 'ICAR-CIAH Bikaner Arid Fruits Technical Bulletin 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Water Melon', 'Watermelon', 'Tarbooj'],
+      isActive: true,
+    },
+    {
+      name: 'Bottle gourd',
+      localName: 'Lauki / Ghiya',
+      category: 'VEGETABLE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 22, maxTempC: 38,
+        minRainfallMm: 350, maxRainfallMm: 900,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'Prolific warm-season vegetable. Responds favorably to organic compost and balanced drip or furrow irrigation.',
+      },
+      sourceReference: 'ICAR-IIVR Varanasi Vegetable Production Guide 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Bottle gourd', 'Lauki'],
+      isActive: true,
+    },
+    {
+      name: 'Bitter gourd',
+      localName: 'Karela',
+      category: 'VEGETABLE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 22, maxTempC: 38,
+        minRainfallMm: 350, maxRainfallMm: 900,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial'],
+        phMin: 6.0, phMax: 7.2,
+        waterRequirement: 'MEDIUM',
+        notes: 'Tolerates moderate summer heat. Requires well-aerated soil rich in organic matter to prevent root rot.',
+      },
+      sourceReference: 'ICAR-IIVR Varanasi Vegetable Production Guide 2023',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Bitter gourd', 'Karela'],
+      isActive: true,
+    },
+    {
+      name: 'Bhindi',
+      localName: 'Okra / Ladyfinger',
+      category: 'VEGETABLE',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 24, maxTempC: 38,
+        minRainfallMm: 400, maxRainfallMm: 1000,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Alluvial', 'Clay'],
+        phMin: 6.0, phMax: 7.8,
+        waterRequirement: 'MEDIUM',
+        notes: 'High yielding in warm spring/summer. High fruit setting above 25°C under regular irrigation.',
+      },
+      sourceReference: 'ICAR-IIVR Varanasi Okra Production Guide 2022',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Bhindi', 'Okra'],
+      isActive: true,
+    },
+    {
+      name: 'Groundnut',
+      localName: 'Mungfali',
+      category: 'OILSEED',
+      seasons: ['ZAID', 'KHARIF'],
+      conditions: {
+        minTempC: 22, maxTempC: 35,
+        minRainfallMm: 450, maxRainfallMm: 900,
+        soilTypes: ['Sandy Loam', 'Loamy', 'Red Laterite', 'Alluvial'],
+        phMin: 6.0, phMax: 7.5,
+        waterRequirement: 'MEDIUM',
+        notes: 'Summer/Zaid groundnut yields higher than Kharif due to abundant sunshine and controlled irrigation during pegging.',
+      },
+      sourceReference: 'ICAR-DGR Junagadh Summer Groundnut Technologies 2022',
+      conditionsVerified: true,
+      ogdCommodityNames: ['Groundnut', 'Peanut'],
+      isActive: true,
+    },
   ]);
   console.log(`Seeded ${crops.length} crops`);
 
@@ -239,126 +493,14 @@ async function seed() {
   console.log(`Seeded ${villages.length} villages`);
 
   // ── Government Schemes ─────────────────────────────────────────────────────
-  // Curated from official sources. sourceVerifiedAt: 2026-10-30 (pmkisan.gov.in)
-  await GovernmentScheme.insertMany([
-    {
-      schemeCode: 'PM-KISAN',
-      schemeName: 'Pradhan Mantri Kisan Samman Nidhi',
-      ministry: 'Ministry of Agriculture & Farmers Welfare',
-      department: 'Department of Agriculture & Farmers Welfare',
-      benefitType: 'Direct Income Support (Cash Transfer)',
-      benefitDescription:
-        '₹6,000 per year in three instalments of ₹2,000 each (April–July, August–November, December–March), transferred directly to farmer bank accounts.',
-      applicableStates: [],  // All India
-      eligibilitySummary:
-        'Small and marginal farmers owning cultivable land as per state land records. ' +
-        'eKYC is mandatory. The benefit covers the entire farmer family (husband, wife, minor children).',
-      eligibilityDetails: [
-        'Must be a farmer owning cultivable land as per state/UT land records.',
-        'Land ownership must be verifiable through revenue records.',
-        'One benefit per farmer family (husband + wife + minor children = one unit).',
-        'eKYC (Biometric or OTP-based) is mandatory for registration and continuation.',
-      ],
-      exclusions: [
-        'Institutional landholders.',
-        'Current or former income tax payers.',
-        'Constitutional post holders (current or former).',
-        'Serving/retired government employees of Group A, B, or C (Multi-Tasking Staff exempt).',
-        'Retired pensioners drawing ≥ ₹10,000/month (MTS exempt).',
-        'Professionals (doctors, engineers, lawyers, CAs) registered with professional bodies.',
-        'Farmers who acquired land after 01-02-2019 (under verification).',
-        'Multiple family members receiving benefits (under review).',
-      ],
-      documentsRequired: [
-        'Aadhaar card (mandatory for eKYC)',
-        'Land ownership documents / Khasra-Khatauni',
-        'Bank account details (linked to Aadhaar)',
-        'Mobile number (for OTP-based eKYC)',
-      ],
-      applicationInstructions:
-        'Farmers can self-register at pmkisan.gov.in → New Farmer Registration. ' +
-        'Alternatively, register through CSC (Common Service Centre) or designated state government offices. ' +
-        'eKYC completion is mandatory after registration.',
-      officialUrl: 'https://pmkisan.gov.in/',
-      applicationUrl: 'https://pmkisan.gov.in/RegistrationFormupdated.aspx',
-      status: 'ACTIVE',
-      sourceVerifiedAt: new Date('2026-10-30'),
-      sourceVerifiedBy: 'Manually verified by Krishi Setu team from pmkisan.gov.in on 2026-10-30',
-      notes:
-        '24th instalment being released on 30 October 2026 (as per portal). ' +
-        'eKYC is currently mandatory for all registered farmers.',
-      isActive: true,
-    },
-    {
-      schemeCode: 'PMFBY',
-      schemeName: 'Pradhan Mantri Fasal Bima Yojana',
-      ministry: 'Ministry of Agriculture & Farmers Welfare',
-      benefitType: 'Crop Insurance',
-      benefitDescription:
-        'Provides financial support to farmers suffering crop loss/damage due to unforeseen events ' +
-        'like natural calamities, pests, and diseases.',
-      applicableStates: [],  // All India
-      eligibilitySummary:
-        'All farmers growing notified crops in notified areas. Loanee farmers: compulsory. ' +
-        'Non-loanee farmers: voluntary enrollment.',
-      eligibilityDetails: [
-        'All farmers — sharecroppers and tenant farmers are also eligible.',
-        'Loanee farmers (those with crop loans): compulsory enrollment for notified crops.',
-        'Non-loanee farmers: voluntary enrollment through bank/CSC/insurance company.',
-        'Premium rates: up to 2% for Kharif crops, 1.5% for Rabi crops, 5% for annual commercial/horticulture crops.',
-      ],
-      exclusions: [
-        'Crops not notified by the state government for the scheme.',
-        'Areas not notified as covered under the scheme.',
-      ],
-      documentsRequired: [
-        'Land records / Khasra',
-        'Bank account details',
-        'Crop sowing certificate (from patwari/village officer)',
-        'Aadhaar card',
-      ],
-      officialUrl: 'https://pmfby.gov.in/',
-      applicationUrl: 'https://pmfby.gov.in/',
-      status: 'ACTIVE',
-      sourceVerifiedAt: new Date('2026-10-30'),
-      sourceVerifiedBy: 'Manually verified by Krishi Setu team from pmfby.gov.in on 2026-10-30',
-      isActive: true,
-    },
-    {
-      schemeCode: 'KCC',
-      schemeName: 'Kisan Credit Card',
-      ministry: 'Ministry of Agriculture & Farmers Welfare',
-      department: 'NABARD / Commercial Banks / RRBs / Cooperative Banks',
-      benefitType: 'Credit / Loan Facility',
-      benefitDescription:
-        'Provides short-term credit for crop cultivation, post-harvest expenses, and allied activities. ' +
-        'Interest subvention reduces effective interest rate for timely repayment.',
-      applicableStates: [],
-      eligibilitySummary:
-        'All farmers — individual and joint borrowers, self-help groups, and joint liability groups.',
-      eligibilityDetails: [
-        'All farmers who own/lease/cultivate land.',
-        'Self-help groups and joint liability groups of farmers.',
-        'Tenant farmers, oral lessees, and sharecroppers are eligible.',
-        'Credit limit based on scale of finance, crop area, and post-harvest needs.',
-      ],
-      exclusions: [
-        'Farmers with existing NPA (Non-Performing Asset) accounts may face restrictions.',
-      ],
-      documentsRequired: [
-        'Identity proof (Aadhaar / Voter ID)',
-        'Address proof',
-        'Land records / tenancy documents',
-        'Passport-size photograph',
-      ],
-      officialUrl: 'https://www.nabard.org/content.aspx?id=572&catid=23&mid=530',
-      status: 'ACTIVE',
-      sourceVerifiedAt: new Date('2026-10-30'),
-      sourceVerifiedBy: 'Manually verified by Krishi Setu team from NABARD portal on 2026-10-30',
-      isActive: true,
-    },
-  ]);
-  console.log('Seeded 3 government schemes (PM-KISAN, PMFBY, KCC)');
+  // Curated from official government portals with structured eligibility rules.
+  await GovernmentScheme.insertMany(VERIFIED_SCHEMES_DATASET);
+  console.log(`Seeded ${VERIFIED_SCHEMES_DATASET.length} verified government schemes`);
+
+  // ── Administrative Divisions ───────────────────────────────────────────────
+  console.log('Syncing authoritative LGD administrative divisions...');
+  const lgdSync = await administrativeService.syncLgdData();
+  console.log(`Synced ${lgdSync.states} States/UTs, ${lgdSync.districts} Districts, ${lgdSync.subDistricts} Sub-districts.`);
 
   await mongoose.disconnect();
   console.log('\n✅  Seed complete. REMINDER: All price data is SYNTHETIC_DEMO — not official government data.');

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import NotificationDrawer from './components/notifications/NotificationDrawer';
@@ -18,18 +18,34 @@ import ScheduleEngine from './components/schedule/ScheduleEngine';
 import SchemesEngine from './components/schemes/SchemesEngine';
 import VillageDashboard from './components/village/VillageDashboard';
 import AIAssistant from './components/ai/AIAssistant';
+import YantraEngine from './components/yantra/YantraEngine';
 import api from './api/client';
 
 function MainAppShell() {
+  const { isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Modals & Drawers state
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authInitialTab, setAuthInitialTab] = useState('login');
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(3);
+
+  function handleOpenAuth(tab = 'login') {
+    setAuthInitialTab(tab === 'register' ? 'register' : 'login');
+    setIsAuthOpen(true);
+  }
+
+  // Redirect back to public landing homepage when user logs out
+  useEffect(() => {
+    function handleLogoutEvent() {
+      setActiveTab((prev) => (prev === 'schedule' || prev === 'profile' ? 'dashboard' : prev));
+    }
+    window.addEventListener('krishi:logout', handleLogoutEvent);
+    return () => window.removeEventListener('krishi:logout', handleLogoutEvent);
+  }, []);
 
   // Initial fetch of unread count
   useEffect(() => {
@@ -49,93 +65,111 @@ function MainAppShell() {
       .catch((err) => {
         console.debug('Failed to fetch notifications unread count:', err);
       });
-  }, []);
+  }, [isAuthenticated]);
 
   function handleSelectTab(tabKey) {
     setActiveTab(tabKey);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const isLandingHome = activeTab === 'dashboard';
+
   return (
-    <div className="min-h-screen bg-[#eef4f7] dark:bg-[#0c121e] text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors flex flex-col">
-      {/* 1. SaaS Collapsible / Mobile Responsive Sidebar */}
+    <div className="min-h-screen bg-[#fdfcf8] dark:bg-[#101B16] text-slate-900 dark:text-[#F3F7F1] font-sans antialiased transition-colors flex flex-col">
+      {/* 1. Unified Left-Side Navigation Drawer (Homepage + All Feature Pages, Desktop & Mobile) */}
       <Sidebar
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onOpenAuth={handleOpenAuth}
       />
 
-      {/* 2. Main Content Wrapper (offset by sidebar width on desktop) */}
-      <div
-        className={`flex-1 flex flex-col transition-all duration-300 ease-in-out ${
-          isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'
-        }`}
-      >
-        {/* Top Header */}
-        <Header
-          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-          onOpenProfile={() => handleSelectTab('profile')}
-          onOpenAuth={() => setIsAuthOpen(true)}
-          onSelectTab={handleSelectTab}
-          onToggleNotifications={() => setIsNotificationOpen((prev) => !prev)}
-          unreadNotificationsCount={unreadNotificationsCount}
-        />
-
-        {/* Dynamic Main Workspace Container */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {activeTab === 'dashboard' && (
-            <HomeDashboard
-              onSelectTab={handleSelectTab}
+      {/* 2. Main Content Wrapper */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {isLandingHome ? (
+          <HomeDashboard
+            onSelectTab={handleSelectTab}
+            onOpenProfile={() => handleSelectTab('profile')}
+            onOpenAuth={handleOpenAuth}
+            onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+            isSidebarOpen={isMobileSidebarOpen}
+          />
+        ) : (
+          <>
+            {/* Top Header */}
+            <Header
+              activeTab={activeTab}
+              isSidebarOpen={isMobileSidebarOpen}
+              onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
               onOpenProfile={() => handleSelectTab('profile')}
-              onOpenAuth={() => setIsAuthOpen(true)}
+              onOpenAuth={handleOpenAuth}
+              onSelectTab={handleSelectTab}
+              onToggleNotifications={() => setIsNotificationOpen((prev) => !prev)}
+              unreadNotificationsCount={unreadNotificationsCount}
             />
-          )}
 
-          {activeTab === 'mandi' && <MandiEngine />}
-          {activeTab === 'crop' && <CropEngine />}
-          {activeTab === 'weather' && <WeatherEngine />}
-          {activeTab === 'schedule' && <ScheduleEngine />}
-          {activeTab === 'schemes' && <SchemesEngine />}
-          {activeTab === 'village' && <VillageDashboard />}
-          {activeTab === 'ai-assistant' && <AIAssistant />}
-          {activeTab === 'profile' && <ProfileView />}
-        </main>
+            {/* Dynamic Main Workspace Container */}
+            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+              <div key={activeTab} className="ks-page-enter">
+                {activeTab === 'mandi' && <MandiEngine onSelectTab={handleSelectTab} />}
+                {activeTab === 'crop' && <CropEngine />}
+                {activeTab === 'weather' && <WeatherEngine />}
+                {activeTab === 'schedule' && (
+                  <ScheduleEngine
+                    onOpenAuth={handleOpenAuth}
+                    onSelectTab={handleSelectTab}
+                  />
+                )}
+                {activeTab === 'schemes' && <SchemesEngine />}
+                {activeTab === 'yantra' && <YantraEngine onOpenAuth={handleOpenAuth} />}
+                {activeTab === 'village' && <VillageDashboard />}
+                {activeTab === 'ai-assistant' && <AIAssistant />}
+                {activeTab === 'profile' && <ProfileView />}
+              </div>
+            </main>
 
-        {/* Global Footer (matching screenshots) */}
-        <footer className="mt-auto border-t border-slate-200/50 dark:border-slate-800/80 py-5 px-4 sm:px-8 text-xs text-slate-400 dark:text-slate-500">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="text-center sm:text-left">
-              <span className="font-medium text-slate-600 dark:text-slate-400">
-                Krishi Setu • Growing better, together.
-              </span>
-            </div>
+            {/* Global Footer (for tool sub-views) */}
+            <footer className="mt-auto border-t border-[#d9ead3] dark:border-[#34483A] bg-[#f6faf3]/60 dark:bg-[#17251D] py-5 px-4 sm:px-8 text-xs text-slate-500 dark:text-[#B6C5B8]">
+              <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div className="text-center sm:text-left flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#65B832]" />
+                  <span className="font-semibold text-[#075B35] dark:text-[#8BCF63]">
+                    Krishi Setu • Smart Farming. Better Tomorrow.
+                  </span>
+                </div>
 
-            <div className="flex items-center gap-4 text-[11px]">
-              <span>Kukrail, Uttar Pradesh • Rabi 2026–27</span>
-              <span>•</span>
-              <a
-                href="http://localhost:3000/api/v1/docs"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-slate-700 dark:hover:text-slate-300 underline"
-              >
-                Swagger API
-              </a>
-              <span>•</span>
-              <a
-                href="https://open-meteo.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-slate-700 dark:hover:text-slate-300 underline"
-              >
-                Open-Meteo
-              </a>
-            </div>
-          </div>
-        </footer>
+                <div className="flex items-center flex-wrap justify-center gap-3 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab('dashboard')}
+                    className="font-semibold text-[#075B35] dark:text-[#8BCF63] hover:underline"
+                  >
+                    Home
+                  </button>
+                  <span>•</span>
+                  <a
+                    href="http://localhost:3000/api/v1/docs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#075B35] dark:hover:text-[#F3F7F1] underline"
+                  >
+                    Swagger API
+                  </a>
+                  <span>•</span>
+                  <a
+                    href="https://open-meteo.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#075B35] dark:hover:text-[#F3F7F1] underline"
+                  >
+                    Open-Meteo
+                  </a>
+                </div>
+              </div>
+            </footer>
+          </>
+        )}
       </div>
 
       {/* 3. Global Notification Center Slide-over */}
@@ -153,10 +187,14 @@ function MainAppShell() {
       />
 
       {/* 5. Authentication (Login / Register) Modal */}
-      <AuthModal
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
-      />
+      {isAuthOpen && (
+        <AuthModal
+          key={authInitialTab}
+          isOpen={isAuthOpen}
+          initialTab={authInitialTab}
+          onClose={() => setIsAuthOpen(false)}
+        />
+      )}
     </div>
   );
 }

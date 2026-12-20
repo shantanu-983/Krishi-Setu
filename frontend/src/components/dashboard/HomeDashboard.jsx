@@ -1,460 +1,836 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/client';
+import HomeNavbar from './HomeNavbar';
+import heroBg from '../../assets/krishi-hero-sunrise.jpg';
+import mandiImg from '../../assets/feature-mandi.jpg';
+import cropImg from '../../assets/feature-crop.jpg';
+import climateImg from '../../assets/feature-climate.jpg';
+import schemesImg from '../../assets/feature-schemes.jpg';
 
-export default function HomeDashboard({ onSelectTab, onOpenProfile: _onOpenProfile, onOpenAuth: _onOpenAuth }) {
+export default function HomeDashboard({
+  onSelectTab,
+  onOpenProfile,
+  onOpenAuth,
+  onOpenMobileSidebar,
+  isSidebarOpen = false,
+}) {
   const { language } = useLanguage();
-  const { user } = useAuth();
+  const { isDark } = useTheme();
+  const { isAuthenticated, user } = useAuth();
   const isHindi = language === 'hi';
 
-  const [reasoningOpen, setReasoningOpen] = useState(false);
-  const [taskLogged, setTaskLogged] = useState(false);
-
-  // Dynamic real data fetched from backend
-  const [mandiItems, setMandiItems] = useState([
-    { name: 'Mohanlalganj', price: '₹2,480/q', distance: '12 km', mos: '91 MOS' },
-    { name: 'Aishbagh', price: '₹2,460/q', distance: '18 km', mos: '87 MOS' },
-  ]);
-  const [weatherDays, setWeatherDays] = useState([
-    { day: isHindi ? 'बुध' : 'Wed', temp: '24°', icon: '☀️', condition: isHindi ? 'साफ़' : 'Clear' },
-    { day: isHindi ? 'गुरु' : 'Thu', temp: '21°', icon: '🌧️', condition: '12mm' },
-    { day: isHindi ? 'शुक्र' : 'Fri', temp: '26°', icon: '🌤️', condition: isHindi ? 'धुंध' : 'Haze' },
-  ]);
+  const [scheduleSummary, setScheduleSummary] = useState(null);
 
   useEffect(() => {
-    let isMounted = true;
-    async function loadData() {
-      try {
-        const mandiFn = api.getMandiPrices || api.getPrices;
-        const weatherFn = api.getDailyForecast || api.getWeather;
-
-        const mandiPromise = typeof mandiFn === 'function'
-          ? mandiFn({ state: user?.state || 'Uttar Pradesh', district: user?.district || 'Lucknow', limit: 2 })
-          : Promise.resolve({ ok: false });
-
-        const weatherPromise = typeof weatherFn === 'function'
-          ? weatherFn(user?.latitude || 26.8467, user?.longitude || 80.9462, 3)
-          : Promise.resolve({ ok: false });
-
-        const [mandiRes, weatherRes] = await Promise.allSettled([mandiPromise, weatherPromise]);
-
-        if (!isMounted) return;
-
-        if (mandiRes.status === 'fulfilled' && mandiRes.value?.ok && mandiRes.value?.data) {
-          const rawData = mandiRes.value.data;
-          const recs = Array.isArray(rawData)
-            ? rawData
-            : Array.isArray(rawData.records)
-            ? rawData.records
-            : [];
-
-          if (recs.length > 0) {
-            setMandiItems(
-              recs.slice(0, 2).map((r, i) => {
-                const name =
-                  r.mandiId?.name ||
-                  r.market ||
-                  r.name ||
-                  (i === 0 ? 'Mohanlalganj' : 'Aishbagh');
-                const price =
-                  r.modalPrice ??
-                  r.modal_price ??
-                  (i === 0 ? 2480 : 2460);
-                const distance = r.distanceKm ? `${r.distanceKm} km` : (i === 0 ? '12 km' : '18 km');
-                const mos = r.mosScore ? `${r.mosScore} MOS` : `${91 - i * 4} MOS`;
-                return {
-                  name,
-                  price: `₹${Number(price).toLocaleString('en-IN')}/q`,
-                  distance,
-                  mos,
-                };
-              })
-            );
-          }
-        }
-
-        if (weatherRes.status === 'fulfilled' && weatherRes.value?.ok && weatherRes.value?.data) {
-          const wData = weatherRes.value.data;
-          const daysList = Array.isArray(wData.forecastDays)
-            ? wData.forecastDays
-            : Array.isArray(wData.daily)
-            ? wData.daily
-            : [];
-
-          if (daysList.length >= 1) {
-            const daysNames = isHindi ? ['बुध', 'गुरु', 'शुक्र'] : ['Wed', 'Thu', 'Fri'];
-            const formatted = daysList.slice(0, 3).map((d, i) => {
-              const maxTemp = d.maxTempC ?? d.temperature_2m_max ?? d.temp ?? 24;
-              const rain = d.precipitationSumMm ?? d.precipitation_sum ?? 0;
-              const hasRain = rain > 2;
-              return {
-                day: daysNames[i] || `Day ${i + 1}`,
-                temp: `${Math.round(maxTemp)}°`,
-                icon: hasRain ? '🌧️' : i === 0 ? '☀️' : '🌤️',
-                condition: hasRain ? `${Math.round(rain)}mm` : (isHindi ? 'साफ़' : 'Clear'),
-              };
-            });
-            setWeatherDays(formatted);
-          }
-        }
-      } catch (err) {
-        console.debug('Dashboard background refresh handled:', err);
-      }
+    if (!isAuthenticated) {
+      return undefined;
     }
-    loadData();
+    let active = true;
+    api.getScheduleSummary().then((res) => {
+      if (active && res.ok && res.data) {
+        setScheduleSummary(res.data);
+      }
+    });
     return () => {
-      isMounted = false;
+      active = false;
     };
-  }, [user, isHindi]);
+  }, [isAuthenticated, user?.id]);
 
-  function handleLogTask() {
-    setTaskLogged(true);
-    setTimeout(() => setTaskLogged(false), 3000);
+  const activeScheduleSummary = isAuthenticated ? scheduleSummary : null;
+
+  function handleScrollToSection(sectionId) {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
-  const farmerVillage = user?.village || 'Kukrail';
+  const featureCards = [
+    {
+      id: 'mandi',
+      tab: 'mandi',
+      title: isHindi ? 'स्मार्ट मंडी निर्णय इंजन' : 'Smart Mandi Decision Engine',
+      description: isHindi
+        ? 'सही मंडी खोजें और परिवहन खर्च घटाकर बिक्री के बेहतर निर्णय लें।'
+        : 'Find the right mandi and make informed selling decisions.',
+      cta: isHindi ? 'बाज़ार देखें' : 'Explore Market',
+      image: mandiImg,
+      imageAlt: isHindi ? 'स्मार्ट मंडी चित्रण' : 'Plant sprout soil and water droplet illustration',
+      cardBg: 'bg-[#edf8e4]',
+      borderColor: 'border-[#d6ecc3]',
+      ctaBg: 'bg-[#65B832] hover:bg-[#529e24] text-white',
+    },
+    {
+      id: 'crop',
+      tab: 'crop',
+      title: isHindi ? 'फसल अनुशंसा' : 'Crop Recommendation',
+      description: isHindi
+        ? 'मिट्टी, जलवायु, पानी और मौसम की स्थिति के अनुसार उपयुक्त फसलें चुनें।'
+        : 'Discover suitable crops based on soil, climate, water and seasonal conditions.',
+      cta: isHindi ? 'सुझाव पाएं' : 'Get Suggestion',
+      image: cropImg,
+      imageAlt: isHindi ? 'सुनहरी गेहूं की फसल चित्रण' : 'Healthy golden wheat crop illustration',
+      cardBg: 'bg-[#fdf3db]',
+      borderColor: 'border-[#f5e1ad]',
+      ctaBg: 'bg-[#f0b429] hover:bg-[#dca018] text-[#172811]',
+    },
+    {
+      id: 'weather',
+      tab: 'weather',
+      title: isHindi ? 'जलवायु जोखिम इंजन' : 'Climate Risk Engine',
+      description: isHindi
+        ? 'मौसम की स्थिति को समझें और संभावित कृषि जलवायु जोखिमों की पहचान करें।'
+        : 'Understand weather conditions and identify potential agricultural climate risks.',
+      cta: isHindi ? 'जोखिम जांचें' : 'Check Risk',
+      image: climateImg,
+      imageAlt: isHindi ? 'पृथ्वी, मौसम और तापमान चित्रण' : 'Earth weather and temperature illustration',
+      cardBg: 'bg-[#e7f3fe]',
+      borderColor: 'border-[#c8e3fc]',
+      ctaBg: 'bg-[#2b82d9] hover:bg-[#1e6ec0] text-white',
+    },
+    {
+      id: 'schemes',
+      tab: 'schemes',
+      title: isHindi ? 'सरकारी योजनाएं' : 'Government Schemes (Yojanaye)',
+      description: isHindi
+        ? 'सरकारी योजनाएं खोजें और अपनी पात्रता व उपलब्ध लाभों को समझें।'
+        : 'Discover government schemes and understand your eligibility and available benefits.',
+      cta: isHindi ? 'योजनाएं खोजें' : 'Find Schemes',
+      image: schemesImg,
+      imageAlt: isHindi ? 'भारतीय सरकारी भवन चित्रण' : 'Indian government building agricultural illustration',
+      cardBg: 'bg-[#ebf7e8]',
+      borderColor: 'border-[#cee8c8]',
+      ctaBg: 'bg-[#075B35] hover:bg-[#054528] text-white',
+    },
+  ];
+
+  const quickAccessItems = [
+    {
+      id: 'crop-guide',
+      tab: 'crop',
+      label: isHindi ? 'फसल गाइड' : 'Crop Guide',
+      icon: 'ri-seedling-line',
+    },
+    {
+      id: 'weather-info',
+      tab: 'weather',
+      label: isHindi ? 'मौसम जानकारी' : 'Weather Info',
+      icon: 'ri-sun-cloudy-line',
+    },
+    {
+      id: 'mandi-prices',
+      tab: 'mandi',
+      label: isHindi ? 'मंडी भाव' : 'Mandi Prices',
+      icon: 'ri-store-2-line',
+    },
+    {
+      id: 'gov-schemes',
+      tab: 'schemes',
+      label: isHindi ? 'सरकारी योजनाएं' : 'Government Schemes',
+      icon: 'ri-file-list-3-line',
+    },
+    {
+      id: 'farming-tips',
+      tab: 'ai-assistant',
+      label: isHindi ? 'खेती सुझाव' : 'Farming Tips',
+      icon: 'ri-sparkling-2-line',
+    },
+  ];
+
+  const smartHeroBadges = [
+    {
+      tab: 'crop',
+      icon: 'ri-plant-line',
+      label: isHindi ? 'फसल व यंत्र' : 'Crop Planning',
+      posClass: 'top-2 right-[58%]',
+    },
+    {
+      tab: 'schemes',
+      icon: 'ri-seedling-line',
+      label: isHindi ? 'योजना सहायता' : 'Farmer Support',
+      posClass: 'top-0 right-[34%]',
+    },
+    {
+      tab: 'mandi',
+      icon: 'ri-bar-chart-2-line',
+      label: isHindi ? 'मंडी विश्लेषण' : 'Mandi Insights',
+      posClass: 'top-10 right-[12%]',
+    },
+    {
+      tab: 'weather',
+      icon: 'ri-sun-cloudy-line',
+      label: isHindi ? 'मौसम सतर्कता' : 'Weather Alert',
+      posClass: 'bottom-20 right-[42%]',
+    },
+  ];
 
   return (
-    <div className="space-y-6 pb-12">
-      {/* Sample Farm Top Notice Banner (from screenshots) */}
-      <div className="text-[11px] font-semibold tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5 uppercase">
-        <span className="text-[#d97736]">●</span>
-        <span>
-          {isHindi
-            ? 'नमूना खेत • मौसम, मूल्य और परामर्श सांकेतिक हैं'
-            : 'SAMPLE FARM • Weather, prices and advice are illustrative'}
-        </span>
+    <div className="min-h-screen bg-[#fdfcf8] dark:bg-[#101B16] text-slate-900 dark:text-[#F3F7F1] flex flex-col transition-colors">
+      {/* SECTION A — Floating Sticky Navigation Bar */}
+      <div className="relative">
+        {/* Background Hero Wrapper starts smoothly behind floating navbar */}
+        <div className="relative overflow-hidden bg-gradient-to-b from-[#e8f5ee] via-[#f2f9f4] to-[#e4f2e8] dark:from-[#101B16] dark:via-[#17251D] dark:to-[#101B16] transition-colors">
+          {/* Desktop Full-Bleed Panoramic Sunrise & Farmer Background */}
+          <div
+            className="hidden lg:block absolute inset-0 bg-cover bg-right"
+            style={{ backgroundImage: `url(${heroBg})` }}
+            aria-hidden="true"
+          />
+          {/* Desktop Readability Scrim */}
+          <div
+            className="hidden lg:block absolute inset-0 pointer-events-none transition-all duration-300"
+            style={{
+              background: isDark
+                ? 'linear-gradient(95deg, rgba(16,27,22,0.97) 0%, rgba(16,27,22,0.89) 44%, rgba(16,27,22,0.52) 72%, rgba(16,27,22,0.25) 100%)'
+                : 'linear-gradient(95deg, rgba(255,255,255,0.97) 0%, rgba(255,255,255,0.89) 42%, rgba(255,255,255,0.32) 68%, rgba(7,91,53,0.06) 100%)',
+            }}
+          />
+
+          <HomeNavbar
+            onSelectTab={onSelectTab}
+            onOpenAuth={onOpenAuth}
+            onOpenProfile={onOpenProfile}
+            onScrollToSection={handleScrollToSection}
+            onOpenMobileSidebar={onOpenMobileSidebar}
+            isSidebarOpen={isSidebarOpen}
+          />
+
+          {/* SECTION B — Hero Section */}
+          <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-20 sm:pt-12 sm:pb-24 lg:pt-16 lg:pb-32">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-5 max-w-2xl">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 dark:bg-[#1E3025]/95 border border-[#65B832]/30 dark:border-[#34483A] shadow-xs text-[11px] sm:text-xs font-bold text-[#075B35] dark:text-[#8BCF63]">
+                  <span className="w-2 h-2 rounded-full bg-[#65B832] shrink-0"></span>
+                  <span>
+                    {isHindi
+                      ? 'कृषि सेतु • भारतीय किसानों का डिजिटल साथी'
+                      : 'KRISHI SETU • AGRICULTURE DECISION PLATFORM'}
+                  </span>
+                </div>
+
+                <h1 className="font-sans font-extrabold text-[34px] sm:text-5xl lg:text-[58px] tracking-tight leading-[1.1] text-[#0d3b22] dark:text-[#F3F7F1]">
+                  {isHindi ? (
+                    <>
+                      <span className="block">स्मार्ट खेती।</span>
+                      <span className="relative inline-block bg-gradient-to-r from-[#075B35] to-[#469d27] dark:from-[#65B832] dark:to-[#8BCF63] bg-clip-text text-transparent pb-2">
+                        बेहतर कल।
+                        <svg
+                          viewBox="0 0 260 18"
+                          className="absolute left-0 -bottom-0.5 w-full h-3.5 text-[#F0B429]"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M4 13C74 4 176 3 256 11"
+                            stroke="currentColor"
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block">Smart Farming.</span>
+                      <span className="relative inline-block bg-gradient-to-r from-[#075B35] to-[#469d27] dark:from-[#65B832] dark:to-[#8BCF63] bg-clip-text text-transparent pb-2">
+                        Better Tomorrow.
+                        <svg
+                          viewBox="0 0 300 18"
+                          className="absolute left-0 -bottom-0.5 w-full h-3.5 text-[#F0B429]"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M4 13C88 4 204 3 296 11"
+                            stroke="currentColor"
+                            strokeWidth="4.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                      </span>
+                    </>
+                  )}
+                </h1>
+
+                <p className="text-sm sm:text-lg text-slate-700 dark:text-[#B6C5B8] font-medium leading-relaxed max-w-xl">
+                  {isHindi
+                    ? 'अपनी मिट्टी पहचानें, सही फसल चुनें, और कृषि सेतु के साथ सर्वश्रेष्ठ मंडी पाएं।'
+                    : 'Know your soil, choose the right crop, and find the best mandi with Krishi Setu.'}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('crop')}
+                    className="bg-[#075B35] dark:bg-[#65B832] hover:bg-[#054528] dark:hover:bg-[#8BCF63] text-white dark:text-[#101B16] px-5 sm:px-6 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-[0_10px_24px_-8px_rgba(7,91,53,0.6)] hover:-translate-y-0.5 transition"
+                  >
+                    <i className="ri-leaf-fill text-base text-[#a9e87a] dark:text-[#101B16]"></i>
+                    <span>{isHindi ? 'शुरू करें' : 'Get Started'}</span>
+                    <i className="ri-arrow-right-line"></i>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleScrollToSection('our-features')}
+                    className="bg-white/95 dark:bg-[#1E3025] hover:bg-white dark:hover:bg-[#24382B] text-[#075B35] dark:text-[#F3F7F1] border border-[#075B35]/20 dark:border-[#34483A] px-5 sm:px-6 py-3 sm:py-3.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-xs hover:border-[#075B35]/40 dark:hover:border-[#8BCF63] transition"
+                  >
+                    <i className="ri-compass-3-line text-base"></i>
+                    <span>{isHindi ? 'सेवाएं देखें' : 'Explore Services'}</span>
+                  </button>
+                </div>
+
+                {/* Mobile & Tablet Clean Sunrise Crop Visual Card */}
+                <div className="lg:hidden pt-3">
+                  <div className="rounded-3xl overflow-hidden border border-white/80 dark:border-[#34483A] shadow-md aspect-[16/9]">
+                    <img
+                      src={heroBg}
+                      alt={
+                        isHindi
+                          ? 'सूर्योदय के समय हरे खेत में भारतीय किसान'
+                          : 'Indian farmer standing in sunlit green agricultural field'
+                      }
+                      className="w-full h-full object-cover object-right"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Subtle Interactive Smart-Agri Floating Elements */}
+              <div className="hidden lg:block lg:col-span-5 relative h-72">
+                {smartHeroBadges.map((b) => (
+                  <button
+                    key={b.tab}
+                    type="button"
+                    onClick={() => onSelectTab(b.tab)}
+                    title={b.label}
+                    aria-label={b.label}
+                    className={`absolute ${b.posClass} group w-16 h-16 rounded-full bg-white/35 dark:bg-[#1E3025]/80 hover:bg-white/90 dark:hover:bg-[#1E3025] backdrop-blur-md border border-white/60 dark:border-[#34483A] shadow-lg flex flex-col items-center justify-center transition duration-300 hover:scale-105`}
+                  >
+                    <i className={`${b.icon} text-2xl text-[#075B35] dark:text-[#8BCF63] group-hover:scale-110 transition`}></i>
+                    <span className="sr-only">{b.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Organic Curved Bottom Wave Transition */}
+          <div className="absolute bottom-0 left-0 right-0 leading-none pointer-events-none">
+            <svg
+              viewBox="0 0 1440 84"
+              className="w-full h-12 sm:h-16 lg:h-20"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,48 C340,95 540,10 720,10 C900,10 1120,88 1440,36 L1440,84 L0,84 Z"
+                fill="#80cc38"
+                fillOpacity={isDark ? '0.18' : '0.22'}
+              />
+              <path
+                d="M0,64 C320,100 560,18 720,18 C880,18 1140,94 1440,54 L1440,84 L0,84 Z"
+                className="text-[#fdfcf8] dark:text-[#101B16] transition-colors"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+        </div>
       </div>
 
-      {/* 1. Hero Card (Screenshot 5) */}
-      <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 md:p-10 shadow-xs relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
-        <div className="flex-1 space-y-4">
-          {/* Header pill */}
-          <div className="inline-flex items-center gap-2 text-[10px] font-bold tracking-widest text-slate-500 dark:text-slate-400 uppercase">
-            <span className="w-2 h-2 rounded-full bg-[#143d35] dark:bg-emerald-400"></span>
-            <span>
-              {isHindi
-                ? `आज की सलाह • गेहूं • ${farmerVillage}`
-                : `TODAY'S CALL • WHEAT • ${farmerVillage.toUpperCase()}`}
-            </span>
+      {/* SECTION C — Our Features (Four Equal-Height Cards) */}
+      <section id="our-features" className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
+        <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+          <div className="inline-flex items-center justify-center gap-1.5 text-[#65B832]">
+            <i className="ri-leaf-fill text-xl"></i>
           </div>
-
-          {/* Large Serif Headline */}
-          <h1 className="font-serif font-semibold text-2xl sm:text-3xl md:text-4xl text-slate-900 dark:text-white leading-tight">
+          <h2 className="font-sans font-extrabold text-3xl sm:text-4xl text-[#0d3b22] dark:text-[#F3F7F1]">
+            {isHindi ? 'हमारी मुख्य सुविधाएं' : 'Our Features'}
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-[#B6C5B8] font-medium">
             {isHindi
-              ? 'शुक्रवार की बारिश तक सिंचाई रोकें — पंपिंग पर ₹340 की बचत होगी।'
-              : "Hold irrigation until Friday's rain — it saves ₹340 on pumping."}
-          </h1>
-
-          {/* Subtext description */}
-          <p className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
-            {isHindi
-              ? 'खेत में नमी 74% है, और शुक्रवार को 12mm बारिश का अनुमान है। अगली सिंचाई से पहले नमी की जांच करें।'
-              : 'Sample soil moisture is at 74%, with 12mm of rain shown for Friday. Check your field before the next irrigation.'}
+              ? 'स्मार्ट खेती के लिए आवश्यक हर डिजिटल सुविधा एक स्थान पर।'
+              : 'Everything you need for smarter farming.'}
           </p>
+        </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleLogTask}
-              className="bg-[#143d35] hover:bg-[#0f3029] text-white px-5 sm:px-6 py-2.5 rounded-full text-xs font-semibold shadow-xs transition inline-flex items-center gap-1.5"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {featureCards.map((card) => (
+            <article
+              key={card.id}
+              className={`${card.cardBg} dark:bg-[#1E3025] border ${card.borderColor} dark:border-[#34483A] rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-lg hover:-translate-y-1 transition duration-300 flex flex-col justify-between text-center`}
             >
-              <i className={taskLogged ? 'ri-checkbox-circle-line text-emerald-300' : 'ri-task-line'}></i>
-              <span>
-                {taskLogged
-                  ? isHindi ? 'कार्य दर्ज हुआ ✓' : 'Task logged ✓'
-                  : isHindi ? 'आज का कार्य दर्ज करें' : "Log today's task"}
-              </span>
-            </button>
+              <div className="space-y-4">
+                <div className="w-32 h-32 mx-auto rounded-2xl overflow-hidden flex items-center justify-center dark:bg-[#FDFCF8]/95 dark:p-2 dark:shadow-xs">
+                  <img
+                    src={card.image}
+                    alt={card.imageAlt}
+                    loading="lazy"
+                    className="w-full h-full object-contain mix-blend-multiply dark:mix-blend-normal"
+                  />
+                </div>
 
-            <button
-              type="button"
-              onClick={() => setReasoningOpen((prev) => !prev)}
-              className="text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white text-xs font-semibold px-4 py-2.5 transition inline-flex items-center gap-1"
-            >
-              <span>{isHindi ? 'तर्क देखें' : 'See reasoning'}</span>
-              <i className="ri-arrow-right-up-line"></i>
-            </button>
+                <h3 className="font-sans font-extrabold text-lg text-[#0d3b22] dark:text-[#F3F7F1] leading-snug">
+                  {card.title}
+                </h3>
+
+                <p className="text-sm text-slate-700 dark:text-[#B6C5B8] leading-relaxed">
+                  {card.description}
+                </p>
+              </div>
+
+              <div className="pt-5">
+                <button
+                  type="button"
+                  onClick={() => onSelectTab(card.tab)}
+                  className={`w-full sm:w-auto px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shadow-xs transition ${card.ctaBg}`}
+                >
+                  <span>{card.cta}</span>
+                  <i className="ri-arrow-right-line"></i>
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION D — Quick Access */}
+      <section id="quick-access" className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#075B35] via-[#136c37] to-[#2c8a3b] dark:from-[#17251D] dark:via-[#1E3025] dark:to-[#17251D] dark:border dark:border-[#34483A] text-white p-6 sm:p-8 lg:p-10 shadow-xl">
+          {/* Decorative Agricultural Landscape Hills SVG */}
+          <svg
+            viewBox="0 0 1200 220"
+            className="absolute bottom-0 left-0 right-0 w-full h-24 sm:h-32 opacity-25 pointer-events-none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,180 C240,120 480,210 740,150 C960,100 1090,145 1200,115 L1200,220 L0,220 Z"
+              fill="#8fe05a"
+            />
+            <path
+              d="M0,200 C300,160 640,220 920,175 C1060,152 1140,168 1200,160 L1200,220 L0,220 Z"
+              fill="#b8f289"
+            />
+          </svg>
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            {/* Left Copy + Explore All CTA */}
+            <div className="lg:col-span-4 space-y-3">
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F0B429]">
+                <i className="ri-leaf-fill text-sm"></i>
+                <span>{isHindi ? 'त्वरित पहुंच' : 'Quick Access'}</span>
+              </div>
+
+              <h2 className="font-sans font-extrabold text-2xl sm:text-3xl leading-tight text-white dark:text-[#F3F7F1]">
+                {isHindi
+                  ? 'हर कदम पर आपकी खेती का सच्चा साथी'
+                  : 'Your Farming Partner in Every Step'}
+              </h2>
+
+              <div className="w-24 h-1 rounded-full bg-[#F0B429]/90" />
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('village')}
+                  className="bg-white dark:bg-[#65B832] text-[#075B35] dark:text-[#101B16] hover:bg-[#fef7e0] dark:hover:bg-[#8BCF63] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 shadow-sm transition"
+                >
+                  <span>{isHindi ? 'सभी सेवाएं देखें' : 'Explore All'}</span>
+                  <i className="ri-arrow-right-line"></i>
+                </button>
+              </div>
+            </div>
+
+            {/* Right: 5 Circular Quick Access Buttons */}
+            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+              {quickAccessItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.tab)}
+                  className="group flex flex-col items-center text-center gap-2.5 p-3 rounded-2xl bg-white/10 dark:bg-[#101B16]/45 hover:bg-white/20 dark:hover:bg-[#101B16]/75 border border-white/15 dark:border-[#34483A] transition duration-200"
+                >
+                  <div className="w-14 h-14 rounded-full bg-white dark:bg-[#1E3025] text-[#075B35] dark:text-[#8BCF63] flex items-center justify-center shadow-md group-hover:scale-110 transition">
+                    <i className={`${item.icon} text-2xl`}></i>
+                  </div>
+                  <span className="text-xs sm:text-sm font-bold text-white dark:text-[#F3F7F1] leading-snug">
+                    {item.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Authenticated Farmer Upcoming Schedule Widget (MongoDB-synced) */}
+      {isAuthenticated && activeScheduleSummary && (
+        <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+          <div className="bg-white dark:bg-[#17251D] rounded-3xl border border-emerald-200/80 dark:border-[#34483A] p-6 sm:p-8 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#075B35] dark:text-[#8BCF63] block mb-1">
+                  {isHindi ? 'आपकी कृषि कार्यतालिका' : 'YOUR FARMING SCHEDULE'}
+                </span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-[#F3F7F1]">
+                  {isHindi
+                    ? `आगामी कार्य और अपॉइंटमेंट (${user?.name || ''})`
+                    : `Upcoming Tasks & Appointments${user?.name ? ` • ${user.name}` : ''}`}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectTab('schedule')}
+                className="self-start sm:self-auto bg-[#075B35] hover:bg-[#054528] dark:bg-[#65B832] dark:hover:bg-[#8BCF63] text-white dark:text-[#101B16] px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <i className="ri-calendar-check-line"></i>
+                <span>{isHindi ? 'पूरी कार्यतालिका खोलें' : 'Open Farming Schedule'}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Upcoming Farming Tasks */}
+              <div className="rounded-2xl bg-[#f7faf7] dark:bg-[#1E3025] border border-emerald-100 dark:border-[#34483A] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-[#F3F7F1]">
+                    {isHindi ? 'आगामी खेती कार्य' : 'Upcoming Farming Tasks'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                    {activeScheduleSummary.taskCounts?.overdue > 0
+                      ? isHindi
+                        ? `${activeScheduleSummary.taskCounts.overdue} लंबित/विलंबित`
+                        : `${activeScheduleSummary.taskCounts.overdue} overdue`
+                      : isHindi
+                      ? `${activeScheduleSummary.taskCounts?.upcoming || 0} आगामी`
+                      : `${activeScheduleSummary.taskCounts?.upcoming || 0} upcoming`}
+                  </span>
+                </div>
+                {activeScheduleSummary.upcomingTasks?.length > 0 ? (
+                  <ul className="space-y-2">
+                    {activeScheduleSummary.upcomingTasks.slice(0, 3).map((task) => (
+                      <li
+                        key={task._id}
+                        className="flex items-center justify-between gap-2 text-xs bg-white dark:bg-[#17251D] px-3 py-2 rounded-xl border border-slate-100 dark:border-[#34483A]/70"
+                      >
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          {task.title}
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#B6C5B8] shrink-0">
+                          {new Date(task.dueDate).toLocaleDateString('en-IN', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-[#B6C5B8]">
+                    {isHindi
+                      ? 'कोई आगामी कार्य नहीं जोड़ा गया है। कार्य जोड़ने के लिए कार्यतालिका खोलें।'
+                      : 'No upcoming tasks scheduled yet. Open Farming Schedule to add one.'}
+                  </p>
+                )}
+              </div>
+
+              {/* Upcoming Appointments & Yantra Bookings */}
+              <div className="rounded-2xl bg-[#f7faf7] dark:bg-[#1E3025] border border-emerald-100 dark:border-[#34483A] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-[#F3F7F1]">
+                    {isHindi ? 'अपॉइंटमेंट और यंत्र बुकिंग' : 'Appointments & Machinery Bookings'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#075B35] dark:text-[#8BCF63]">
+                    {(activeScheduleSummary.upcomingAppointments?.length || 0) +
+                      (activeScheduleSummary.yantraBookings?.length || 0)}{' '}
+                    {isHindi ? 'सक्रिय' : 'active'}
+                  </span>
+                </div>
+                {activeScheduleSummary.upcomingAppointments?.length > 0 ||
+                activeScheduleSummary.yantraBookings?.length > 0 ? (
+                  <ul className="space-y-2">
+                    {activeScheduleSummary.yantraBookings?.slice(0, 2).map((b) => (
+                      <li
+                        key={b._id}
+                        className="flex items-center justify-between gap-2 text-xs bg-white dark:bg-[#17251D] px-3 py-2 rounded-xl border border-slate-100 dark:border-[#34483A]/70"
+                      >
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          🚜 {b.title} ({b.bookingCode})
+                        </span>
+                        <span className="text-[11px] text-emerald-700 dark:text-emerald-300 font-semibold shrink-0">
+                          {b.serviceDate}
+                        </span>
+                      </li>
+                    ))}
+                    {activeScheduleSummary.upcomingAppointments?.slice(0, 2).map((a) => (
+                      <li
+                        key={a._id}
+                        className="flex items-center justify-between gap-2 text-xs bg-white dark:bg-[#17251D] px-3 py-2 rounded-xl border border-slate-100 dark:border-[#34483A]/70"
+                      >
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          📅 {a.title}
+                        </span>
+                        <span className="text-[11px] text-slate-500 dark:text-[#B6C5B8] shrink-0">
+                          {new Date(a.scheduledDate).toLocaleDateString('en-IN', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-[#B6C5B8]">
+                    {isHindi
+                      ? 'कोई आगामी अपॉइंटमेंट या यंत्र बुकिंग नहीं है।'
+                      : 'No upcoming appointments or machinery bookings.'}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Authentic About Krishi Setu Section */}
+      <section id="about-section" className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+        <div className="bg-white dark:bg-[#17251D] rounded-3xl border border-emerald-100 dark:border-[#34483A] p-6 sm:p-8 lg:p-10 shadow-xs grid grid-cols-1 lg:grid-cols-12 gap-8 items-center transition-colors">
+          <div className="lg:col-span-5 space-y-3">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-[#1E3025] text-[#075B35] dark:text-[#8BCF63] border border-transparent dark:border-[#34483A] text-xs font-bold">
+              <i className="ri-seedling-line"></i>
+              <span>{isHindi ? 'कृषि सेतु के बारे में' : 'ABOUT KRISHI SETU'}</span>
+            </span>
+            <h2 className="font-sans font-extrabold text-2xl sm:text-3xl text-[#0d3b22] dark:text-[#F3F7F1] leading-snug">
+              {isHindi
+                ? 'सरल, पारदर्शी और विज्ञान-आधारित कृषि निर्णय सहायता'
+                : 'Transparent, Science-Backed Farming Decision Support'}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-[#B6C5B8] leading-relaxed">
+              {isHindi
+                ? 'कृषि सेतु किसानों को मिट्टी के गुण, मौसम जोखिम, वास्तविक मंडी कीमतें, और सरकारी योजनाओं की स्पष्ट पात्रता एक ही मंच पर सरल हिन्दी और अंग्रेजी में प्रदान करता है।'
+                : 'Krishi Setu brings soil insights, weather risk alerts, mandi realization comparisons, and curated government scheme eligibility into one bilingual platform.'}
+            </p>
           </div>
 
-          {/* Optional inline reasoning disclosure */}
-          {reasoningOpen && (
-            <div className="mt-4 p-4 rounded-2xl bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-2 animate-fadeIn">
-              <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <i className="ri-lightbulb-line text-amber-500"></i>
-                <span>{isHindi ? 'कृषि एवं लागत विश्लेषण' : 'Agronomic & Cost Reasoning'}</span>
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-[#f7faf7] dark:bg-[#1E3025] border border-emerald-100 dark:border-[#34483A] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-[#075B35] dark:text-[#8BCF63] font-bold text-sm">
+                <i className="ri-scales-3-line text-base"></i>
+                <span>{isHindi ? 'शुद्ध मंडी तुलना' : 'Net Mandi Realization'}</span>
               </div>
-              <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-[11px]">
+              <p className="text-xs text-slate-600 dark:text-[#B6C5B8] leading-relaxed">
                 {isHindi
-                  ? 'सेंसर आधारित मृदा नमी वर्तमान में 74% है (गेहूं के मुकुट जड़ दीक्षा चरण के लिए 50% से अधिक पर्याप्त है)। ओपन-मेटियो द्वारा शुक्रवार को 12 मिमी वर्षा का पूर्वानुमान है। 1 सिंचाई चक्र को टालने से डीजल/विद्युत पंपिंग लागत में ₹340 की बचत होती है और जलभराव का जोखिम समाप्त होता है।'
-                  : 'Root-zone moisture is at 74% (above the 50% depletion threshold for wheat crown-root initiation). Open-Meteo forecasts 12mm precipitation on Friday. Deferring 1 irrigation cycle saves ~₹340 in diesel/electricity pumping expense and avoids temporary waterlogging risk.'}
+                  ? 'भाड़ा, लदाई-उतराई और सड़क दूरी घटाकर असली मुनाफे वाली मंडी पहचानें।'
+                  : 'Compares transport distance, vehicle loading costs, and mandi prices transparently.'}
               </p>
             </div>
-          )}
-        </div>
-
-        {/* Wheat Field Image on Right */}
-        <div className="w-full md:w-80 h-44 shrink-0 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-xs">
-          <img
-            src="https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=800&q=80"
-            alt="Wheat Crop Field"
-            className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-          />
-        </div>
-      </div>
-
-      {/* 2. 3-Column Intelligence Row (Screenshot 5) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Card 1: Mandi Net Realization */}
-        <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {isHindi ? 'मंडी शुद्ध आय' : 'MANDI NET REALIZATION'}
-              </span>
-              <i className="ri-arrow-right-up-line text-emerald-600 dark:text-emerald-400 text-sm"></i>
-            </div>
-
-            <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white mb-4">
-              {isHindi ? 'गेहूं बेचने का सर्वोत्तम स्थान' : 'Best place to sell wheat'}
-            </h2>
-
-            <div className="space-y-3">
-              {mandiItems.map((mandi, idx) => (
-                <div key={mandi.name} className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <div>
-                      <span className="text-xs font-semibold text-slate-900 dark:text-white block">
-                        {mandi.name}
-                      </span>
-                      <span className="text-[10px] text-slate-400 block">
-                        {mandi.price} • {mandi.distance}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
-                    {mandi.mos}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Tags row */}
-            <div className="flex items-center gap-2 mt-5">
-              <span className="bg-[#eef4f7] dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-medium px-2.5 py-1 rounded-full">
-                40% net realization
-              </span>
-              <span className="bg-[#eef4f7] dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-medium px-2.5 py-1 rounded-full">
-                30% distance
-              </span>
+            <div className="rounded-2xl bg-[#f7faf7] dark:bg-[#1E3025] border border-emerald-100 dark:border-[#34483A] p-4 space-y-1.5">
+              <div className="flex items-center gap-2 text-[#075B35] dark:text-[#8BCF63] font-bold text-sm">
+                <i className="ri-shield-check-line text-base"></i>
+                <span>{isHindi ? 'सत्यापित योजना मार्गदर्शन' : 'Verified Scheme Guidance'}</span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-[#B6C5B8] leading-relaxed">
+                {isHindi
+                  ? 'आधिकारिक स्रोतों पर आधारित पात्रता जांच, बिना किसी भ्रामक स्वीकृति दावे के।'
+                  : 'Source-backed eligibility explanations and direct official links without fake approval claims.'}
+              </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onSelectTab('mandi')}
-            className="mt-6 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition"
-          >
-            <span>{isHindi ? 'मंडियों की तुलना करें' : 'Compare mandis'}</span>
-            <i className="ri-arrow-right-up-line"></i>
-          </button>
         </div>
+      </section>
 
-        {/* Card 2: Crop Suitability COS */}
-        <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {isHindi ? 'फसल उपयुक्तता • सीओएस' : 'CROP SUITABILITY • COS'}
-              </span>
-              <i className="ri-plant-line text-emerald-600 dark:text-emerald-400 text-sm"></i>
-            </div>
-
-            <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white mb-4">
-              {isHindi ? 'अगली रबी फसल का चयन' : 'Next rabi pick'}
-            </h2>
-
+      {/* SECTION E — Agricultural-Themed Footer */}
+      <footer
+        id="footer-contact"
+        className="mt-auto bg-[#063f25] dark:bg-[#0B1410] text-emerald-50 border-t-4 border-[#65B832]"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {/* Column 1: Branding */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center shrink-0">
-                    1
-                  </span>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-900 dark:text-white block">
-                      {isHindi ? 'गेहूं • HD-2967' : 'Wheat • HD-2967'}
-                    </span>
-                    <span className="text-[10px] text-slate-400 block">
-                      {isHindi ? 'मृदा उपयुक्तता • उच्च' : 'Soil match • High'}
-                    </span>
-                  </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-[#65B832] flex items-center justify-center text-white shrink-0">
+                  <i className="ri-leaf-fill text-lg"></i>
                 </div>
-                <span className="text-[10px] font-semibold text-[#1a5b46] dark:text-emerald-300 bg-[#e6f3ee] dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-                  93 COS
+                <span className="font-serif font-bold text-xl text-white">
+                  {isHindi ? 'कृषि सेतु' : 'Krishi Setu'}
                 </span>
               </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <span className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold flex items-center justify-center shrink-0">
-                    2
-                  </span>
-                  <div>
-                    <span className="text-xs font-semibold text-slate-900 dark:text-white block">
-                      {isHindi ? 'सरसों • पूसा बोल्ड' : 'Mustard • Pusa Bold'}
-                    </span>
-                    <span className="text-[10px] text-slate-400 block">
-                      {isHindi ? 'जल आवश्यकता • कम' : 'Water requirement • Low'}
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-semibold text-[#1a5b46] dark:text-emerald-300 bg-[#e6f3ee] dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
-                  85 COS
-                </span>
-              </div>
+              <p className="text-xs text-emerald-100/80 leading-relaxed">
+                {isHindi
+                  ? 'किसानों के लिए स्मार्ट मंडी तुलना, फसल सलाह, जलवायु जोखिम मूल्यांकन और सरकारी योजना जानकारी का डिजिटल मंच।'
+                  : 'Digital decision support for Indian farmers across crop planning, climate risks, net mandi realization, and government schemes.'}
+              </p>
+              <p className="text-[11px] font-semibold text-[#FCD34D]">
+                {isHindi
+                  ? 'कुकड़ैल, उत्तर प्रदेश • रबी 2026–27'
+                  : 'Kukrail, Uttar Pradesh • Rabi 2026–27'}
+              </p>
             </div>
 
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-5 leading-relaxed">
+            {/* Column 2: Quick Navigation */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#a9e87a]">
+                {isHindi ? 'त्वरित लिंक' : 'Quick Links'}
+              </h3>
+              <ul className="space-y-2 text-xs text-emerald-100/85">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'होम' : 'Home'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleScrollToSection('about-section')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'हमारे बारे में' : 'About Krishi Setu'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleScrollToSection('our-features')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'मुख्य सुविधाएं' : 'Our Features'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleScrollToSection('quick-access')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'त्वरित पहुंच' : 'Quick Access'}
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Services */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#a9e87a]">
+                {isHindi ? 'कृषि सेवाएं' : 'Services'}
+              </h3>
+              <ul className="space-y-2 text-xs text-emerald-100/85">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('mandi')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'स्मार्ट मंडी निर्णय इंजन' : 'Smart Mandi Decision Engine'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('crop')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'फसल अनुशंसा' : 'Crop Recommendation'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('weather')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'जलवायु जोखिम इंजन' : 'Climate Risk Engine'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('ai-assistant')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'एआई सहायक (खेती सलाह)' : 'AI Sahayak (Farming Tips)'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('schedule')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'खेती कार्यतालिका' : 'Farming Schedule'}
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 4: Government Schemes & Open Data References */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#a9e87a]">
+                {isHindi ? 'योजनाएं एवं संसाधन' : 'Schemes & Resources'}
+              </h3>
+              <ul className="space-y-2 text-xs text-emerald-100/85">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('schemes')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'सभी सरकारी योजनाएं (योजनाएं)' : 'Government Schemes (Yojanaye)'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab('village')}
+                    className="hover:text-white transition"
+                  >
+                    {isHindi ? 'ग्राम कृषि डैशबोर्ड' : 'Village Agriculture Hub'}
+                  </button>
+                </li>
+                <li>
+                  <a
+                    href="http://localhost:3000/api/v1/docs"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-white transition underline"
+                  >
+                    {isHindi ? 'Swagger API दस्तावेज़' : 'Swagger API Docs'}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://open-meteo.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-white transition underline"
+                  >
+                    Open-Meteo
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-10 pt-6 border-t border-emerald-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-emerald-200/75">
+            <span>
               {isHindi
-                ? 'आपकी मिट्टी, पानी की उपलब्धता, मौसम और नमूना बाजार स्थिरता से मेल खाता है।'
-                : 'Matched to your soil, water availability, season and sample market stability.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onSelectTab('crop')}
-            className="mt-6 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition"
-          >
-            <span>{isHindi ? 'फसलें देखें' : 'Explore crops'}</span>
-            <i className="ri-arrow-right-up-line"></i>
-          </button>
-        </div>
-
-        {/* Card 3: Mausam 5-Day Outlook */}
-        <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                {isHindi ? 'मौसम • 5-दिवसीय पूर्वानुमान' : 'MAUSAM • 5-DAY OUTLOOK'}
-              </span>
-              <i className="ri-sun-cloudy-line text-amber-500 text-sm"></i>
-            </div>
-
-            <h2 className="font-serif font-bold text-xl text-slate-900 dark:text-white mb-4">
-              {isHindi ? 'शुक्रवार को बारिश, 12mm' : 'Rain Friday, 12mm'}
-            </h2>
-
-            {/* 3 mini forecast days */}
-            <div className="grid grid-cols-3 gap-2 text-center py-1">
-              {weatherDays.map((wd) => (
-                <div
-                  key={wd.day}
-                  className="bg-[#f8fafb] dark:bg-slate-800/60 rounded-2xl p-2.5 border border-slate-100 dark:border-slate-800"
-                >
-                  <span className="text-[10px] font-medium text-slate-400 block">{wd.day}</span>
-                  <span className="text-lg block my-0.5">{wd.icon}</span>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white block">{wd.temp}</span>
-                  <span className="text-[9px] text-slate-400 block truncate">{wd.condition}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Soft peach/amber advisory box */}
-            <div className="mt-4 bg-[#fbf4ea] dark:bg-amber-950/30 text-[#8a5d28] dark:text-amber-300 border border-[#f3e5d0] dark:border-amber-900/50 rounded-2xl p-3 text-[11px] leading-relaxed">
+                ? 'कृषि सेतु • भारतीय किसानों के लिए डिजिटल निर्णय सहायता।'
+                : 'Krishi Setu • Growing better, together.'}
+            </span>
+            <span>
               {isHindi
-                ? 'जलवायु जोखिम: इस नमूना आकलन में कम। बारिश के बाद मिट्टी की नमी की समीक्षा करें।'
-                : 'Climate risk: low in this sample assessment. Review soil moisture after the rain.'}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onSelectTab('weather')}
-            className="mt-6 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition"
-          >
-            <span>{isHindi ? 'मौसम एवं जोखिम' : 'Weather & risk'}</span>
-            <i className="ri-arrow-right-up-line"></i>
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Bottom Row: Yojanayein Support (Screenshot 5) */}
-      <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-7 shadow-xs">
-        <div className="flex items-center justify-between mb-5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            {isHindi ? 'योजनाएं • आपके खेत के लिए सहायता' : 'YOJANAYEIN • SUPPORT FOR YOUR FARM'}
-          </span>
-          <button
-            type="button"
-            onClick={() => onSelectTab('schemes')}
-            className="text-xs font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 transition"
-          >
-            <span>{isHindi ? 'सभी योजनाएं' : 'All schemes'}</span>
-            <i className="ri-arrow-right-up-line"></i>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Scheme 1 */}
-          <div
-            onClick={() => onSelectTab('schemes')}
-            className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 transition cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                PM-KISAN installment
-              </h3>
-              <i className="ri-arrow-right-up-line text-slate-400 text-xs"></i>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">₹6,000 per year</p>
-            <span className="inline-block mt-3 text-[10px] font-medium text-[#8a5d28] dark:text-amber-300 bg-[#fbf4ea] dark:bg-amber-950/40 px-2.5 py-0.5 rounded-full">
-              {isHindi ? 'संभावित रूप से पात्र' : 'Potentially eligible'}
-            </span>
-          </div>
-
-          {/* Scheme 2 */}
-          <div
-            onClick={() => onSelectTab('schemes')}
-            className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 transition cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                Soil Health Card
-              </h3>
-              <i className="ri-arrow-right-up-line text-slate-400 text-xs"></i>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              Soil testing & nutrient guidance
-            </p>
-            <span className="inline-block mt-3 text-[10px] font-medium text-[#1a5b46] dark:text-emerald-300 bg-[#e6f3ee] dark:bg-emerald-950/40 px-2.5 py-0.5 rounded-full">
-              {isHindi ? 'किसानों के लिए खुला' : 'Open to farmers'}
-            </span>
-          </div>
-
-          {/* Scheme 3 */}
-          <div
-            onClick={() => onSelectTab('schemes')}
-            className="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 transition cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white">
-                Crop Insurance - Rabi
-              </h3>
-              <i className="ri-arrow-right-up-line text-slate-400 text-xs"></i>
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Crop loss protection</p>
-            <span className="inline-block mt-3 text-[10px] font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 rounded-full">
-              {isHindi ? 'नामांकन जांचें' : 'Check enrollment'}
+                ? 'सत्यापित आधिकारिक सरकारी व मौसम डेटा स्रोतों पर आधारित'
+                : 'Powered by verified public agriculture & weather data sources'}
             </span>
           </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

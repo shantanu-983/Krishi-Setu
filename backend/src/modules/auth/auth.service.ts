@@ -1,14 +1,62 @@
+/**
+ * ============================================================================
+ * MODULE: Authentication Service (`backend/src/modules/auth/auth.service.ts`)
+ * PURPOSE: Account registration, password hashing (`bcryptjs`), JWT token
+ *          generation, login verification, aur farmer profile management logic.
+ *
+ * DATABASE & SECURITY:
+ *   - `User` model (`users` collection) ke saath interact karta hai.
+ *   - `sanitizeUser()`: Response bhejne se pehle sirf safe fields pick karta hai
+ *     taaki `passwordHash` kabhi API response mein leak na ho.
+ * ============================================================================
+ */
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User, IUser, UserRole } from '../../models/User';
+import {
+  User,
+  IUser,
+  UserRole,
+  FarmerCategoryType,
+  LandOwnershipType,
+  FarmingType,
+  KccStatusType,
+  SocialCategoryType,
+  GenderType,
+} from '../../models/User';
 import { config } from '../../config/env';
 import { AuthenticationError, NotFoundError, ValidationError } from '../../shared/errors';
 
-export interface RegisterInput {
+export interface ExtendedFarmerProfileFields {
+  age?: number;
+  gender?: GenderType;
+  socialCategory?: SocialCategoryType;
+  farmerCategory?: FarmerCategoryType | string;
+  landOwnershipStatus?: LandOwnershipType;
+  isIrrigated?: boolean;
+  currentSeason?: 'KHARIF' | 'RABI' | 'ZAID';
+  horticultureCrops?: string[];
+  farmingType?: FarmingType;
+  livestockOwnership?: boolean;
+  dairyActivity?: boolean;
+  fisheriesActivity?: boolean;
+  fpoMembership?: boolean;
+  equipmentOwned?: string[];
+  hasBankAccount?: boolean;
+  kccStatus?: KccStatusType;
+  pmKisanRegistered?: boolean;
+  soilHealthCardAvailable?: boolean;
+  hasElectricityConnection?: boolean;
+  isIncomeTaxPayer?: boolean;
+  isGovtOrExcludedCategory?: boolean;
+  hasSocialSecurityCoverage?: boolean;
+  landHeldBeforeFeb2019OrInherited?: boolean;
+  landHeldBeforeAug2019?: boolean;
+}
+
+export interface RegisterInput extends ExtendedFarmerProfileFields {
   name: string;
   phone: string;
   password: string;
-  role?: UserRole;
   state?: string;
   district?: string;
   block?: string;
@@ -27,7 +75,7 @@ export interface LoginInput {
   password: string;
 }
 
-export interface UpdateProfileInput {
+export interface UpdateProfileInput extends ExtendedFarmerProfileFields {
   name?: string;
   state?: string;
   district?: string;
@@ -60,10 +108,13 @@ export interface AuthResponse {
     irrigationSource?: string;
     primaryCrops?: string[];
     createdAt: string;
-  };
+  } & ExtendedFarmerProfileFields;
   token: string;
 }
 
+/**
+ * User document ko safe JSON profile object mein convert karta hai (passwordHash exclude rehta hai).
+ */
 function sanitizeUser(user: IUser) {
   return {
     id: String(user._id),
@@ -81,10 +132,37 @@ function sanitizeUser(user: IUser) {
     soilPh: user.soilPh,
     irrigationSource: user.irrigationSource,
     primaryCrops: user.primaryCrops,
+    age: user.age,
+    gender: user.gender,
+    socialCategory: user.socialCategory,
+    farmerCategory: user.farmerCategory,
+    landOwnershipStatus: user.landOwnershipStatus,
+    isIrrigated: user.isIrrigated,
+    currentSeason: user.currentSeason,
+    horticultureCrops: user.horticultureCrops,
+    farmingType: user.farmingType,
+    livestockOwnership: user.livestockOwnership,
+    dairyActivity: user.dairyActivity,
+    fisheriesActivity: user.fisheriesActivity,
+    fpoMembership: user.fpoMembership,
+    equipmentOwned: user.equipmentOwned,
+    hasBankAccount: user.hasBankAccount,
+    kccStatus: user.kccStatus,
+    pmKisanRegistered: user.pmKisanRegistered,
+    soilHealthCardAvailable: user.soilHealthCardAvailable,
+    hasElectricityConnection: user.hasElectricityConnection,
+    isIncomeTaxPayer: user.isIncomeTaxPayer,
+    isGovtOrExcludedCategory: user.isGovtOrExcludedCategory,
+    hasSocialSecurityCoverage: user.hasSocialSecurityCoverage,
+    landHeldBeforeFeb2019OrInherited: user.landHeldBeforeFeb2019OrInherited,
+    landHeldBeforeAug2019: user.landHeldBeforeAug2019,
     createdAt: user.createdAt.toISOString(),
   };
 }
 
+/**
+ * User ID, phone aur role ke saath signed JWT token generate karta hai (`JWT_EXPIRES_IN` validity).
+ */
 function generateToken(user: IUser): string {
   return jwt.sign(
     {
@@ -99,7 +177,13 @@ function generateToken(user: IUser): string {
   );
 }
 
-export async function registerUser(input: RegisterInput): Promise<AuthResponse> {
+/**
+ * Duplicate phone number check karke bcrypt password hash ke saath DB mein naya account banata hai.
+ */
+async function createAccountWithRole(
+  input: RegisterInput,
+  assignedRole: UserRole
+): Promise<AuthResponse> {
   const cleanPhone = input.phone.trim();
   const existing = await User.findOne({ phone: cleanPhone });
   if (existing) {
@@ -113,7 +197,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     name: input.name.trim(),
     phone: cleanPhone,
     passwordHash,
-    role: input.role || 'farmer',
+    role: assignedRole,
     state: input.state?.trim(),
     district: input.district?.trim(),
     block: input.block?.trim(),
@@ -125,6 +209,30 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
     soilPh: input.soilPh,
     irrigationSource: input.irrigationSource?.trim(),
     primaryCrops: input.primaryCrops || [],
+    age: input.age,
+    gender: input.gender,
+    socialCategory: input.socialCategory,
+    farmerCategory: input.farmerCategory,
+    landOwnershipStatus: input.landOwnershipStatus,
+    isIrrigated: input.isIrrigated,
+    currentSeason: input.currentSeason,
+    horticultureCrops: input.horticultureCrops || [],
+    farmingType: input.farmingType,
+    livestockOwnership: input.livestockOwnership,
+    dairyActivity: input.dairyActivity,
+    fisheriesActivity: input.fisheriesActivity,
+    fpoMembership: input.fpoMembership,
+    equipmentOwned: input.equipmentOwned || [],
+    hasBankAccount: input.hasBankAccount,
+    kccStatus: input.kccStatus,
+    pmKisanRegistered: input.pmKisanRegistered,
+    soilHealthCardAvailable: input.soilHealthCardAvailable,
+    hasElectricityConnection: input.hasElectricityConnection,
+    isIncomeTaxPayer: input.isIncomeTaxPayer,
+    isGovtOrExcludedCategory: input.isGovtOrExcludedCategory,
+    hasSocialSecurityCoverage: input.hasSocialSecurityCoverage,
+    landHeldBeforeFeb2019OrInherited: input.landHeldBeforeFeb2019OrInherited,
+    landHeldBeforeAug2019: input.landHeldBeforeAug2019,
   });
 
   const token = generateToken(user);
@@ -134,6 +242,23 @@ export async function registerUser(input: RegisterInput): Promise<AuthResponse> 
   };
 }
 
+/**
+ * Public farmer registration — input kuch bhi ho, role hamesha 'farmer' set karta hai.
+ */
+export async function registerUser(input: RegisterInput): Promise<AuthResponse> {
+  return createAccountWithRole(input, 'farmer');
+}
+
+/**
+ * Protected admin provisioning helper — sirf authorized admin APIs ya server CLI scripts ke liye.
+ */
+export async function provisionAdminUser(input: RegisterInput): Promise<AuthResponse> {
+  return createAccountWithRole(input, 'admin');
+}
+
+/**
+ * Mobile number aur password verify karke `lastLoginAt` update karta hai aur JWT return karta hai.
+ */
 export async function loginUser(input: LoginInput): Promise<AuthResponse> {
   const cleanPhone = input.phone.trim();
   const user = await User.findOne({ phone: cleanPhone }).select('+passwordHash');
@@ -156,6 +281,9 @@ export async function loginUser(input: LoginInput): Promise<AuthResponse> {
   };
 }
 
+/**
+ * Logged-in user ki current profile database se fetch karta hai (`villageId` populate karke).
+ */
 export async function getUserProfile(userId: string) {
   const user = await User.findById(userId).populate('villageId', 'name district state block');
   if (!user || !user.isActive) {
@@ -164,6 +292,9 @@ export async function getUserProfile(userId: string) {
   return sanitizeUser(user);
 }
 
+/**
+ * Logged-in farmer ki profile aur extended Yojana eligibility fields update karke save karta hai.
+ */
 export async function updateUserProfile(userId: string, updates: UpdateProfileInput) {
   const user = await User.findById(userId);
   if (!user || !user.isActive) {
@@ -182,6 +313,38 @@ export async function updateUserProfile(userId: string, updates: UpdateProfileIn
   if (updates.soilPh !== undefined) user.soilPh = updates.soilPh;
   if (updates.irrigationSource !== undefined) user.irrigationSource = updates.irrigationSource.trim();
   if (updates.primaryCrops !== undefined) user.primaryCrops = updates.primaryCrops;
+  if (updates.age !== undefined) user.age = updates.age;
+  if (updates.gender !== undefined) user.gender = updates.gender;
+  if (updates.socialCategory !== undefined) user.socialCategory = updates.socialCategory;
+  if (updates.farmerCategory !== undefined) user.farmerCategory = updates.farmerCategory;
+  if (updates.landOwnershipStatus !== undefined) user.landOwnershipStatus = updates.landOwnershipStatus;
+  if (updates.isIrrigated !== undefined) user.isIrrigated = updates.isIrrigated;
+  if (updates.currentSeason !== undefined) user.currentSeason = updates.currentSeason;
+  if (updates.horticultureCrops !== undefined) user.horticultureCrops = updates.horticultureCrops;
+  if (updates.farmingType !== undefined) user.farmingType = updates.farmingType;
+  if (updates.livestockOwnership !== undefined) user.livestockOwnership = updates.livestockOwnership;
+  if (updates.dairyActivity !== undefined) user.dairyActivity = updates.dairyActivity;
+  if (updates.fisheriesActivity !== undefined) user.fisheriesActivity = updates.fisheriesActivity;
+  if (updates.fpoMembership !== undefined) user.fpoMembership = updates.fpoMembership;
+  if (updates.equipmentOwned !== undefined) user.equipmentOwned = updates.equipmentOwned;
+  if (updates.hasBankAccount !== undefined) user.hasBankAccount = updates.hasBankAccount;
+  if (updates.kccStatus !== undefined) user.kccStatus = updates.kccStatus;
+  if (updates.pmKisanRegistered !== undefined) user.pmKisanRegistered = updates.pmKisanRegistered;
+  if (updates.soilHealthCardAvailable !== undefined) user.soilHealthCardAvailable = updates.soilHealthCardAvailable;
+  if (updates.hasElectricityConnection !== undefined) user.hasElectricityConnection = updates.hasElectricityConnection;
+  if (updates.isIncomeTaxPayer !== undefined) user.isIncomeTaxPayer = updates.isIncomeTaxPayer;
+  if (updates.isGovtOrExcludedCategory !== undefined) {
+    user.isGovtOrExcludedCategory = updates.isGovtOrExcludedCategory;
+  }
+  if (updates.hasSocialSecurityCoverage !== undefined) {
+    user.hasSocialSecurityCoverage = updates.hasSocialSecurityCoverage;
+  }
+  if (updates.landHeldBeforeFeb2019OrInherited !== undefined) {
+    user.landHeldBeforeFeb2019OrInherited = updates.landHeldBeforeFeb2019OrInherited;
+  }
+  if (updates.landHeldBeforeAug2019 !== undefined) {
+    user.landHeldBeforeAug2019 = updates.landHeldBeforeAug2019;
+  }
 
   await user.save();
   return sanitizeUser(user);

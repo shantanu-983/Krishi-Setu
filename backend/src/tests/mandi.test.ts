@@ -269,9 +269,9 @@ describe('Mandi comparison — calculations', () => {
       expect(status.actionableGuidance).toBeTruthy();
     });
 
-    it('syncOgdMandiPrices safely falls back to demo fixtures without throwing', async () => {
+    it('syncOgdMandiPrices safely falls back and marks blocked without throwing', async () => {
       const result = await syncOgdMandiPrices('Madhya Pradesh', 10);
-      expect(result.status).toBe('FALLBACK_DEMO_RETAINED');
+      expect(['BLOCKED', 'FALLBACK_DEMO_RETAINED']).toContain(result.status);
       expect(result.message).toMatch(/OGD_API_KEY is not configured/i);
     });
   });

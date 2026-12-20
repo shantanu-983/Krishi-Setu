@@ -1,3 +1,21 @@
+/**
+ * ============================================================================
+ * FILE: backend/src/shared/errors.ts
+ * PURPOSE: Pure API ke standard JSON response format aur central error handler.
+ *
+ * STANDARD ENVELOPE FORMAT:
+ *   - Success: `{ success: true, data, meta? }` -> `successResponse()`
+ *   - Error  : `{ success: false, error: { code, message, details? } }` -> `errorResponse()`
+ *
+ * ERROR CLASSES:
+ *   - `AppError` (base), `ValidationError` (400), `NotFoundError` (404),
+ *     `AuthenticationError` (401), `AuthorizationError` (403), `ExternalApiError` (502).
+ *
+ * `globalErrorHandler()`: Express ka aakhri middleware jo AppError, malformed JSON,
+ * Mongoose ValidationError/CastError, aur Zod errors ko safe JSON response mein
+ * badalta hai bina stack traces leak kiye.
+ * ============================================================================
+ */
 import { Request, Response, NextFunction } from 'express';
 
 // ─── Standard API response envelope ───────────────────────────────────────────
@@ -93,23 +111,50 @@ export class ExternalApiError extends AppError {
 
 export function globalErrorHandler(
   err: unknown,
-  req: Request,
+  _req: Request,
   res: Response,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _next: NextFunction
 ) {
+  const isProd = process.env.NODE_ENV === 'production';
+  const isDev = process.env.NODE_ENV === 'development';
+
   if (err instanceof AppError) {
     return errorResponse(res, err.statusCode, err.code, err.message, err.details);
   }
 
-  // Mongoose validation errors
+  // Malformed JSON payload from express.json() body-parser
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: number; type?: string }).status === 400 &&
+    ((err as { type?: string }).type === 'entity.parse.failed' || 'body' in err)
+  ) {
+    return errorResponse(res, 400, 'INVALID_JSON', 'Malformed JSON request payload.');
+  }
+
+  // Mongoose validation errors — return sanitized field issues without raw internal objects
   if (
     err &&
     typeof err === 'object' &&
     'name' in err &&
     (err as { name: string }).name === 'ValidationError'
   ) {
-    return errorResponse(res, 400, 'DB_VALIDATION_ERROR', 'Database validation failed', err);
+    const rawErrors = (err as { errors?: Record<string, { message?: string }> }).errors;
+    const sanitizedFields =
+      rawErrors && typeof rawErrors === 'object'
+        ? Object.entries(rawErrors).map(([field, detail]) => ({
+            field,
+            message: detail?.message || 'Invalid value',
+          }))
+        : undefined;
+    return errorResponse(
+      res,
+      400,
+      'DB_VALIDATION_ERROR',
+      'Database validation failed',
+      isProd ? undefined : sanitizedFields
+    );
   }
 
   // Mongoose CastError (e.g. invalid ObjectId)
@@ -122,18 +167,31 @@ export function globalErrorHandler(
     return errorResponse(res, 400, 'INVALID_IDENTIFIER', 'Invalid resource identifier format');
   }
 
-  // Zod validation errors (passed explicitly)
+  // Zod validation errors — return sanitized path/message list (never raw stack/Error object)
   if (
     err &&
     typeof err === 'object' &&
-    'issues' in err
+    'issues' in err &&
+    Array.isArray((err as { issues?: unknown[] }).issues)
   ) {
-    return errorResponse(res, 400, 'VALIDATION_ERROR', 'Request validation failed', err);
+    const rawIssues = (err as { issues: Array<{ path?: unknown[]; message?: string; code?: string }> }).issues;
+    const sanitizedIssues = rawIssues.map((issue) => ({
+      path: Array.isArray(issue.path) ? issue.path.map(String).join('.') : '',
+      message: String(issue.message || 'Validation failed'),
+      ...(issue.code ? { code: String(issue.code) } : {}),
+    }));
+    return errorResponse(res, 400, 'VALIDATION_ERROR', 'Request validation failed', {
+      issues: sanitizedIssues,
+    });
   }
 
-  // Unknown errors — do not leak details
-  const isDev = process.env.NODE_ENV === 'development';
-  const message = isDev && err instanceof Error ? err.message : 'An unexpected error occurred';
-  console.error('Unhandled error:', err);
-  return errorResponse(res, 500, 'INTERNAL_ERROR', message);
+  // Unknown errors — never leak internal stack traces or filesystem paths
+  const safeMsg = err instanceof Error ? err.message : 'An unexpected error occurred';
+  console.error('Unhandled error:', isDev ? err : safeMsg);
+  return errorResponse(
+    res,
+    500,
+    'INTERNAL_ERROR',
+    isDev ? safeMsg : 'An unexpected error occurred'
+  );
 }

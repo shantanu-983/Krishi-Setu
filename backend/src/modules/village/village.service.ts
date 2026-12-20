@@ -1,12 +1,16 @@
 /**
- * Village Agriculture Dashboard — Service
+ * ============================================================================
+ * MODULE: Village Agriculture Dashboard Service (`backend/src/modules/village/village.service.ts`)
+ * PURPOSE: Ek village ke liye Weather, Mandi Prices, Active Crops, aur State/Central
+ *          Schemes ka combined overview deta hai bina business logic duplicate kiye.
  *
- * Aggregates data from all four other modules for a village overview.
- * CONSTRAINTS:
- *  - Uses each module's own service — no business logic duplication.
- *  - A failure in one module does NOT fail the entire dashboard.
- *  - Missing sections are reported explicitly with a status, not silently omitted.
- *  - No village-level statistics are fabricated.
+ * KEY CONSTRAINTS:
+ *   - Agar kisi ek section (jaise Weather API) mein error aaye toh poora dashboard fail
+ *     nahi hota; sirf wo section `UNAVAILABLE` ya `PARTIAL` status dikhata hai.
+ *   - Koi fake village stats generate nahi hote.
+ *
+ * COMMUNICATES WITH: `Village`, `Mandi`, `MandiPrice`, `Crop`, `GovernmentScheme`, `weather.service`.
+ * ============================================================================
  */
 
 import { Village } from '../../models/Village';
@@ -120,15 +124,18 @@ export interface VillageDashboard {
   dashboardNote: string;
 }
 
-// ─── Service ───────────────────────────────────────────────────────────────────
+// ─── Main Aggregator Service ───────────────────────────────────────────────────
 
+/**
+ * Village ID ke basis par Weather, Mandi, Crops aur Schemes charon sections parallel load karta hai.
+ */
 export async function getVillageDashboard(villageId: string): Promise<VillageDashboard> {
   const village = await Village.findById(villageId).lean();
   if (!village) throw new NotFoundError('Village');
 
   const generatedAt = new Date().toISOString();
 
-  // Run all sections concurrently; failures are caught individually
+  // Sabhi 4 sections concurrently run karte hain; har section apna failure khud handle karta hai
   const [weatherSection, mandiSection, cropsSection, schemesSection] = await Promise.all([
     fetchWeatherSection(village.latitude, village.longitude),
     fetchMandiSection(village.state, village._id?.toString()),
@@ -161,8 +168,11 @@ export async function getVillageDashboard(villageId: string): Promise<VillageDas
   };
 }
 
-// ─── Section Fetchers ──────────────────────────────────────────────────────────
+// ─── Individual Section Fetchers (Graceful Degradation ke saath) ────────────────
 
+/**
+ * Village coordinates se cached ya live Open-Meteo weather section banata hai.
+ */
 async function fetchWeatherSection(
   latitude: number | undefined,
   longitude: number | undefined
@@ -179,7 +189,7 @@ async function fetchWeatherSection(
     let weather = await getCachedWeather(latitude, longitude);
     if (!weather) {
       try {
-        // Attempt on-demand fetch to avoid deadlock
+        // Cache khali ho toh on-demand weather fetch try karte hain
         weather = await fetchWeatherForecast({ latitude, longitude, days: 7 });
       } catch {
         weather = null;
@@ -230,6 +240,9 @@ async function fetchWeatherSection(
   }
 }
 
+/**
+ * Village ke state ke top 5 active mandis aur unke recent 3 crop prices load karta hai.
+ */
 async function fetchMandiSection(
   state: string,
   _villageId: string | undefined
@@ -309,6 +322,9 @@ async function fetchMandiSection(
   }
 }
 
+/**
+ * Reference database mein active crops ki list fetch karta hai.
+ */
 async function fetchCropsSection(): Promise<DashboardSection<CropsSectionData>> {
   try {
     const crops = await Crop.find({ isActive: true }).lean();
@@ -337,6 +353,9 @@ async function fetchCropsSection(): Promise<DashboardSection<CropsSectionData>> 
   }
 }
 
+/**
+ * Village ke state aur all-India central (`applicableStates: []`) active schemes fetch karta hai.
+ */
 async function fetchSchemesSection(state: string): Promise<DashboardSection<SchemesSectionData>> {
   try {
     const schemes = await GovernmentScheme.find({

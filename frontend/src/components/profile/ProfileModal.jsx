@@ -71,7 +71,7 @@ export default function ProfileModal({ isOpen, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 max-w-2xl w-full shadow-2xl relative space-y-6 my-6 max-h-[90vh] overflow-y-auto animate-scaleUp">
+      <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200 dark:border-[#34483A] p-6 sm:p-8 max-w-2xl w-full shadow-2xl relative space-y-6 my-6 max-h-[90vh] overflow-y-auto animate-scaleUp">
         {/* Close Button */}
         <button
           type="button"
@@ -87,10 +87,10 @@ export default function ProfileModal({ isOpen, onClose }) {
           <span className="text-[10px] font-bold tracking-widest text-[#d97736] uppercase block mb-1">
             {isHindi ? 'किसान प्रोफाइल' : 'KISAN PROFILE'}
           </span>
-          <h2 className="font-serif font-bold text-2xl text-slate-900 dark:text-white">
+          <h2 className="font-serif font-bold text-2xl text-slate-900 dark:text-[#F3F7F1]">
             {isHindi ? 'आपका खेत। आपकी संभावनाएं।' : 'Your farm. Your possibilities.'}
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 dark:text-[#B6C5B8] mt-1">
             {isHindi
               ? 'सिफारिशों को वैयक्तिकृत करने के लिए अपने खेत के बारे में बताएं।'
               : 'Tell us about your field to personalize sample recommendations.'}
@@ -98,7 +98,7 @@ export default function ProfileModal({ isOpen, onClose }) {
         </div>
 
         {/* Farmer summary header */}
-        <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#f8fafb] dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700">
+        <div className="flex items-center gap-4 p-4 rounded-2xl bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200/60 dark:border-[#34483A]">
           <img
             src="https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=160&q=80"
             alt={name}
@@ -110,8 +110,8 @@ export default function ProfileModal({ isOpen, onClose }) {
             className="w-12 h-12 rounded-full object-cover shrink-0 ring-1 ring-slate-200 dark:ring-slate-700"
           />
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{name}</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">{village}, {district} • {stateName}</p>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-[#F3F7F1]">{name}</h3>
+            <p className="text-[11px] text-slate-500 dark:text-[#B6C5B8]">{village}, {district} • {stateName}</p>
           </div>
         </div>
 
@@ -125,7 +125,7 @@ export default function ProfileModal({ isOpen, onClose }) {
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'किसान का नाम' : 'Farmer name'}
               </label>
               <input
@@ -133,24 +133,24 @@ export default function ProfileModal({ isOpen, onClose }) {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'मोबाइल / व्हाट्सएप' : 'Mobile / WhatsApp (optional)'}
               </label>
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'गांव' : 'Village'}
               </label>
               <input
@@ -158,12 +158,12 @@ export default function ProfileModal({ isOpen, onClose }) {
                 required
                 value={village}
                 onChange={(e) => setVillage(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'जिला' : 'District'}
               </label>
               <input
@@ -171,12 +171,12 @@ export default function ProfileModal({ isOpen, onClose }) {
                 required
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'भूमि जोत (एकड़)' : 'Land holding (acres)'}
               </label>
               <input
@@ -185,21 +185,31 @@ export default function ProfileModal({ isOpen, onClose }) {
                 required
                 value={landHolding}
                 onChange={(e) => setLandHolding(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-[#B6C5B8] mb-1">
                 {isHindi ? 'राज्य' : 'State'}
               </label>
               <select
                 value={stateName}
                 onChange={(e) => setStateName(e.target.value)}
-                className="w-full bg-[#f8fafb] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full bg-[#f8fafb] dark:bg-[#17251D] border border-slate-200 dark:border-[#34483A] rounded-2xl px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-[#F3F7F1] focus:outline-none focus:ring-1 focus:ring-emerald-500"
               >
-                <option value="Uttar Pradesh">Uttar Pradesh</option>
-                <option value="Madhya Pradesh">Madhya Pradesh</option>
+                <option value="">{isHindi ? '-- राज्य चुनें --' : '-- Select State --'}</option>
+                {[
+                  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+                  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+                  'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+                  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab',
+                  'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura',
+                  'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Delhi',
+                  'Jammu and Kashmir', 'Ladakh', 'Puducherry', 'Chandigarh',
+                ].map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -208,7 +218,7 @@ export default function ProfileModal({ isOpen, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900"
+              className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#B6C5B8] hover:text-slate-900"
             >
               {isHindi ? 'रद्द करें' : 'Cancel'}
             </button>

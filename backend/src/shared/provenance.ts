@@ -1,4 +1,21 @@
 /**
+ * ============================================================================
+ * FILE: backend/src/shared/provenance.ts
+ * PURPOSE: Data ki asal origin (provenance) aur freshness track karna, taaki
+ *          farmer ko hamesha sach dikhe — asli govt/live data vs demo data.
+ *
+ * WHY IT EXISTS:
+ *   Krishi Setu kabhi fake prices ya fake alerts ko live govt data nahi dikhata.
+ *   Har dataset `DataProvenance` carry karta hai (`OFFICIAL_OGD`, `VERIFIED_LIVE`,
+ *   `VERIFIED_HISTORICAL`, `SYNTHETIC_DEMO`, `MANUALLY_ENTERED`, etc.).
+ *
+ * KEY EXPORTS:
+ *   - `DataType`, `DataProvenance`, `checkFreshness()` (stale check), `SYNTHETIC_PROVENANCE`.
+ *
+ * COMMUNICATES WITH: `mandi`, `weather`, `soil`, `village` modules & models.
+ * ============================================================================
+ */
+/**
  * Data provenance types.
  * Every record sourced from an external provider or manually entered
  * must carry a DataProvenance object so users and the system can
@@ -6,6 +23,7 @@
  */
 
 export type DataType =
+  | 'OFFICIAL_OGD'         // Official government data from data.gov.in / Agmarknet
   | 'VERIFIED_LIVE'        // Fetched from an official source and validated
   | 'VERIFIED_HISTORICAL'  // Official historical data, validated
   | 'SYNTHETIC_DEMO'       // Clearly labelled development fixture — NOT official

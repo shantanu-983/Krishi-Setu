@@ -22,7 +22,7 @@ export default function Disclaimer({
     weather: 'border-sky-200 dark:border-sky-900/60 bg-sky-50/60 dark:bg-sky-950/30 text-sky-950 dark:text-sky-200',
     scheme: 'border-purple-200 dark:border-purple-900/60 bg-purple-50/60 dark:bg-purple-950/30 text-purple-950 dark:text-purple-200',
     mandi: 'border-teal-200 dark:border-teal-900/60 bg-teal-50/60 dark:bg-teal-950/30 text-teal-950 dark:text-teal-200',
-  }[type] || 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-200';
+  }[type] || 'border-slate-200 dark:border-[#34483A] bg-slate-50 dark:bg-[#17251D] text-slate-800 dark:text-slate-200';
 
   return (
     <div className={`rounded-2xl border p-4 text-xs leading-relaxed ${borderBg} my-3 space-y-1.5`}>

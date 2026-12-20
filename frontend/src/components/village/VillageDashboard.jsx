@@ -5,9 +5,12 @@ import LoadingSpinner from '../common/LoadingSpinner';
 import ErrorMessage from '../common/ErrorMessage';
 import SyntheticBanner from '../common/SyntheticBanner';
 import Disclaimer from '../common/Disclaimer';
+import FeaturePageHeader from '../common/FeaturePageHeader';
+import krishiHeroImg from '../../assets/krishi-hero-sunrise.jpg';
 
 export default function VillageDashboard() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isHindi = language === 'hi';
   const [villages, setVillages] = useState([]);
   const [selectedVillageId, setSelectedVillageId] = useState('');
   const [loadingVillages, setLoadingVillages] = useState(true);
@@ -63,29 +66,26 @@ export default function VillageDashboard() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Sample Farm Top Notice Banner */}
-      <div className="text-[11px] font-semibold tracking-wider text-slate-400 dark:text-slate-500 flex items-center gap-1.5 uppercase">
-        <span className="text-[#d97736]">●</span>
-        <span>SAMPLE FARM • Weather, prices and advice are illustrative</span>
-      </div>
-
-      {/* Category Tag */}
-      <div className="text-[10px] font-bold tracking-widest text-[#d97736] uppercase">
-        VILLAGE AGRICULTURE DASHBOARD
-      </div>
-
-      {/* Module Title */}
-      <div className="space-y-2">
-        <h1 className="font-serif font-semibold text-3xl sm:text-4xl text-slate-900 dark:text-white leading-tight">
-          Holistic agro-climatic intelligence for your village.
-        </h1>
-        <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed max-w-2xl">
-          {t('villageOverviewSub')}
-        </p>
-      </div>
+      <FeaturePageHeader
+        tone="green"
+        image={krishiHeroImg}
+        imageAlt={isHindi ? 'ग्राम कृषि हब' : 'Village Agriculture Hub'}
+        badge={isHindi ? 'ग्राम कृषि हब' : 'Village Agriculture Hub'}
+        statusText={
+          isHindi
+            ? 'मौसम, मंडी, फसल और योजना एक साथ'
+            : 'Unified Multi-Engine Village Telemetry'
+        }
+        title={
+          isHindi
+            ? 'आपके गांव के लिए समग्र कृषि-जलवायु आसूचना।'
+            : 'Holistic agro-climatic intelligence for your village.'
+        }
+        subtitle={t('villageOverviewSub')}
+      />
 
       {/* Village Picker */}
-      <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-[#d9ead3] dark:border-[#34483A] p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex-1 max-w-md">
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-2">
             Select Pilot Village
@@ -93,7 +93,7 @@ export default function VillageDashboard() {
           <select
             value={selectedVillageId}
             onChange={handleVillageChange}
-            className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+            className="w-full bg-slate-50 dark:bg-[#17251D] border border-slate-300 dark:border-[#34483A] rounded-2xl px-4 py-3 text-sm font-medium text-slate-900 dark:text-[#F3F7F1] focus:ring-2 focus:ring-emerald-500 focus:outline-none"
           >
             {villages.map((v) => (
               <option key={v._id} value={v._id}>
@@ -104,11 +104,11 @@ export default function VillageDashboard() {
         </div>
 
         {dashboard?.village && (
-          <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 shrink-0">
-            <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1">
+          <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-[#17251D] px-4 py-3 rounded-2xl border border-slate-200 dark:border-[#34483A] shrink-0">
+            <div className="font-semibold text-slate-900 dark:text-[#F3F7F1] flex items-center gap-1">
               <i className="ri-map-pin-2-fill text-emerald-600 dark:text-emerald-400"></i> {dashboard.village.name}, {dashboard.village.district}
             </div>
-            <div className="mt-1 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+            <div className="mt-1 text-slate-500 dark:text-[#B6C5B8] font-mono text-[11px]">
               Coordinates:{' '}
               {dashboard.village.coordinates?.latitude
                 ? `${dashboard.village.coordinates.latitude.toFixed(4)}°N, ${dashboard.village.coordinates.longitude.toFixed(4)}°E`
@@ -127,9 +127,9 @@ export default function VillageDashboard() {
       {dashboard && !loadingDashboard && (
         <div className="space-y-8">
           {/* Section 1: Weather Section (Engineered for Graceful Partial Failure) */}
-          <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200/80 dark:border-[#34483A] p-6 sm:p-8 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-base font-bold text-slate-900 dark:text-[#F3F7F1] flex items-center gap-2">
                 <i className="ri-cloud-windy-line text-sky-600 dark:text-sky-400"></i> Local Weather & Climate Outlook
               </h4>
               <span
@@ -161,7 +161,7 @@ export default function VillageDashboard() {
                     <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 block">
                       Today's Weather
                     </span>
-                    <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
+                    <div className="text-2xl font-extrabold text-slate-900 dark:text-[#F3F7F1] mt-2">
                       {dashboard.weather.data.today?.maxTempC !== undefined ? `${dashboard.weather.data.today.maxTempC}°C` : '—'}
                       <span className="text-xs font-normal text-slate-500">
                         {' '}/ {dashboard.weather.data.today?.minTempC !== undefined ? `${dashboard.weather.data.today.minTempC}°C` : '—'}
@@ -177,12 +177,12 @@ export default function VillageDashboard() {
 
                   {/* Multi-day Forecast Pills */}
                   {dashboard.weather.data.forecast?.slice(1, 4).map((f) => (
-                    <div key={f.date} className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-4 border border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+                    <div key={f.date} className="bg-slate-50 dark:bg-[#17251D]/70 rounded-2xl p-4 border border-slate-100 dark:border-[#34483A] flex flex-col justify-between">
                       <div>
                         <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
                           {new Date(f.date).toLocaleDateString('en-IN', { weekday: 'short', month: 'short', day: 'numeric' })}
                         </span>
-                        <div className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                        <div className="text-lg font-bold text-slate-900 dark:text-[#F3F7F1] mt-1">
                           {f.maxTempC}°C <span className="text-xs font-normal text-slate-400">/ {f.minTempC}°C</span>
                         </div>
                         <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">{f.weatherDescription}</p>
@@ -202,12 +202,12 @@ export default function VillageDashboard() {
           </div>
 
           {/* Section 2: Nearby Mandi Modal Prices */}
-          <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-4">
+          <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200/80 dark:border-[#34483A] p-6 sm:p-8 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h4 className="text-base font-bold text-slate-900 dark:text-[#F3F7F1] flex items-center gap-2">
                 <i className="ri-scales-3-line text-emerald-600 dark:text-emerald-400"></i> Nearby Mandi Market Prices
               </h4>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-slate-500 dark:text-[#B6C5B8]">
                 {dashboard.mandiPrices?.data?.mandis?.length ?? 0} nearby mandis linked
               </span>
             </div>
@@ -218,32 +218,32 @@ export default function VillageDashboard() {
             />
 
             {dashboard.mandiPrices?.data?.mandis?.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">No nearby mandis linked to this village profile.</p>
+              <p className="text-xs text-slate-500 dark:text-[#B6C5B8]">No nearby mandis linked to this village profile.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {dashboard.mandiPrices?.data?.mandis?.map((m) => (
-                  <div key={m.mandiId} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 p-4.5 space-y-3">
+                  <div key={m.mandiId} className="rounded-2xl border border-slate-200/80 dark:border-[#34483A] bg-slate-50/50 dark:bg-[#17251D]/70 p-4.5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <h5 className="font-bold text-sm text-slate-900 dark:text-white">{m.mandiName}</h5>
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{m.district}</span>
+                      <h5 className="font-bold text-sm text-slate-900 dark:text-[#F3F7F1]">{m.mandiName}</h5>
+                      <span className="text-xs text-slate-500 dark:text-[#B6C5B8]">{m.district}</span>
                     </div>
 
                     <div className="space-y-2">
                       {m.prices?.map((p, idx) => (
                         <div
                           key={idx}
-                          className="bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-100 dark:border-slate-700/80 flex items-center justify-between text-xs"
+                          className="bg-white dark:bg-[#17251D] p-3 rounded-xl border border-slate-100 dark:border-[#34483A]/80 flex items-center justify-between text-xs"
                         >
                           <div>
-                            <span className="font-bold text-slate-900 dark:text-white">{p.cropName}</span>
+                            <span className="font-bold text-slate-900 dark:text-[#F3F7F1]">{p.cropName}</span>
                             <span className="text-[11px] text-slate-400 ml-1.5">({p.category})</span>
                             <div className="text-[10px] text-slate-400">Observed: {p.observationDate || 'Recent'}</div>
                           </div>
                           <div className="text-right">
-                            <span className="text-base font-extrabold text-slate-900 dark:text-white">
+                            <span className="text-base font-extrabold text-slate-900 dark:text-[#F3F7F1]">
                               ₹{p.modalPriceInr?.toLocaleString('en-IN') ?? '—'}
                             </span>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 block">/ {p.unit}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-[#B6C5B8] block">/ {p.unit}</span>
                           </div>
                         </div>
                       ))}
@@ -255,16 +255,16 @@ export default function VillageDashboard() {
           </div>
 
           {/* Section 3: Active Regional Crops */}
-          <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-4">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200/80 dark:border-[#34483A] p-6 sm:p-8 shadow-xs space-y-4">
+            <h4 className="text-base font-bold text-slate-900 dark:text-[#F3F7F1] flex items-center gap-2">
               <i className="ri-plant-line text-emerald-600 dark:text-emerald-400"></i> Active Regional Crops
             </h4>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
               {dashboard.crops?.data?.activeCrops?.map((crop) => (
-                <div key={crop.id} className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs">
-                  <span className="font-bold text-slate-900 dark:text-white block">{crop.name}</span>
-                  {crop.localName && <span className="text-[11px] text-slate-500 dark:text-slate-400 italic block">{crop.localName}</span>}
+                <div key={crop.id} className="p-3.5 bg-slate-50 dark:bg-[#17251D] rounded-2xl border border-slate-100 dark:border-[#34483A] text-xs">
+                  <span className="font-bold text-slate-900 dark:text-[#F3F7F1] block">{crop.name}</span>
+                  {crop.localName && <span className="text-[11px] text-slate-500 dark:text-[#B6C5B8] italic block">{crop.localName}</span>}
                   <span className="inline-block mt-2 font-mono text-[10px] bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 rounded-full">
                     {crop.seasons?.join(', ')}
                   </span>
@@ -274,8 +274,8 @@ export default function VillageDashboard() {
           </div>
 
           {/* Section 4: Applicable Government Support Schemes */}
-          <div className="bg-white dark:bg-[#111927] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-4">
-            <h4 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <div className="bg-white dark:bg-[#1E3025] rounded-3xl border border-slate-200/80 dark:border-[#34483A] p-6 sm:p-8 shadow-xs space-y-4">
+            <h4 className="text-base font-bold text-slate-900 dark:text-[#F3F7F1] flex items-center gap-2">
               <i className="ri-government-line text-purple-600 dark:text-purple-400"></i> Applicable Support Schemes
             </h4>
 
@@ -286,7 +286,7 @@ export default function VillageDashboard() {
                     <span className="font-mono font-bold text-purple-900 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/60 px-2 py-0.5 rounded-full text-[10px]">
                       {s.schemeCode}
                     </span>
-                    <h5 className="font-bold text-slate-900 dark:text-white mt-2 text-sm">{s.schemeName}</h5>
+                    <h5 className="font-bold text-slate-900 dark:text-[#F3F7F1] mt-2 text-sm">{s.schemeName}</h5>
                     <p className="text-slate-600 dark:text-slate-300 text-[11px] mt-1">{s.benefitType}</p>
                   </div>
                   {s.officialUrl && (

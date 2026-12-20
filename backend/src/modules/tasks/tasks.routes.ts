@@ -1,90 +1,270 @@
+/**
+ * ============================================================================
+ * MODULE: Tasks & Schedules Routes (`backend/src/modules/tasks/tasks.routes.ts`)
+ * PURPOSE: Authenticated farmer ke Farming Tasks (`/api/v1/tasks*`),
+ *          Appointments (`/api/v1/schedules/appointments*`), aur unified
+ *          Schedule Summary (`/api/v1/schedules/summary`) handle karta hai.
+ *
+ * SECURITY: Sabhi routes par `requireAuth` lagu hai — har query logged-in
+ *   farmer ke `req.user._id` se isolated rehti hai.
+ * COMMUNICATES WITH: `tasks.service.ts`, `appointments.service.ts`, `shared/auth.middleware.ts`.
+ * ============================================================================
+ */
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import jwt from 'jsonwebtoken';
-import { config } from '../../config/env';
-import { getTasks, createTask, updateTask, deleteTask } from './tasks.service';
+import { TASK_CATEGORIES } from '../../models/FarmTask';
+import { APPOINTMENT_STATUSES, APPOINTMENT_TYPES } from '../../models/Appointment';
+import {
+  getTasks,
+  getTaskById,
+  createTask,
+  updateTask,
+  deleteTask,
+} from './tasks.service';
+import {
+  getAppointments,
+  getAppointmentById,
+  createAppointment,
+  updateAppointment,
+  deleteAppointment,
+  getScheduleSummary,
+} from './appointments.service';
+import { requireAuth } from '../../shared/auth.middleware';
+import { paginationMeta } from '../../shared/validators';
 import { successResponse } from '../../shared/errors';
 
 export const tasksRouter = Router();
 
-// Middleware to optionally extract userId from Bearer token
-function optionalAuth(req: Request, _res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    try {
-      const payload = jwt.verify(token, config.JWT_SECRET) as { userId: string };
-      (req as any).authUserId = payload.userId;
-    } catch {
-      // Ignore invalid token for optional auth
-    }
-  }
-  next();
-}
+// Sabhi schedule, task aur appointment operations par strict JWT protection lagu hai
+tasksRouter.use(requireAuth);
 
-const createTaskSchema = z.object({
-  title: z.string().trim().min(2, 'Task title is required').max(200),
-  cropName: z.string().trim().optional(),
-  category: z.enum(['SOWING', 'IRRIGATION', 'FERTILIZER', 'PEST_CONTROL', 'HARVESTING', 'GENERAL']).optional(),
-  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
-  dueDate: z.string().min(1, 'Due date is required'),
-  notes: z.string().trim().max(1000).optional(),
-});
+const categoryEnum = z.enum(TASK_CATEGORIES);
+const priorityEnum = z.enum(['LOW', 'MEDIUM', 'HIGH']);
+const appointmentTypeEnum = z.enum(APPOINTMENT_TYPES);
+const appointmentStatusEnum = z.enum(APPOINTMENT_STATUSES);
+
+const createTaskSchema = z
+  .object({
+    title: z.string().trim().min(2, 'Task title must be at least 2 characters').max(200),
+    cropName: z.string().trim().max(100).optional(),
+    relatedCrop: z.string().trim().max(100).optional(),
+    category: categoryEnum.optional(),
+    scheduleType: categoryEnum.optional(),
+    priority: priorityEnum.optional(),
+    dueDate: z.string().min(1).optional(),
+    scheduledDate: z.string().min(1).optional(),
+    startTime: z.string().trim().max(10).optional(),
+    endTime: z.string().trim().max(10).optional(),
+    location: z.string().trim().max(200).optional(),
+    notes: z.string().trim().max(1000).optional(),
+    description: z.string().trim().max(1000).optional(),
+  })
+  .refine((d) => Boolean(d.dueDate || d.scheduledDate), {
+    message: 'Due date is required',
+    path: ['dueDate'],
+  });
 
 const updateTaskSchema = z.object({
   title: z.string().trim().min(2).max(200).optional(),
-  cropName: z.string().trim().optional(),
-  category: z.enum(['SOWING', 'IRRIGATION', 'FERTILIZER', 'PEST_CONTROL', 'HARVESTING', 'GENERAL']).optional(),
-  priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional(),
+  cropName: z.string().trim().max(100).optional(),
+  relatedCrop: z.string().trim().max(100).optional(),
+  category: categoryEnum.optional(),
+  scheduleType: categoryEnum.optional(),
+  priority: priorityEnum.optional(),
   dueDate: z.string().optional(),
+  scheduledDate: z.string().optional(),
+  startTime: z.string().trim().max(10).optional(),
+  endTime: z.string().trim().max(10).optional(),
+  location: z.string().trim().max(200).optional(),
   completed: z.boolean().optional(),
+  notes: z.string().trim().max(1000).optional(),
+  description: z.string().trim().max(1000).optional(),
+});
+
+const listTasksQuerySchema = z.object({
+  status: z.enum(['ALL', 'UPCOMING', 'OVERDUE', 'COMPLETED', 'PENDING']).optional(),
+  category: categoryEnum.optional(),
+  date: z.string().optional(),
+  fromDate: z.string().optional(),
+  toDate: z.string().optional(),
+  search: z.string().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+
+const createAppointmentSchema = z.object({
+  title: z.string().trim().min(2, 'Appointment title must be at least 2 characters').max(200),
+  appointmentType: appointmentTypeEnum.default('MANDI_VISIT'),
+  scheduledDate: z.string().min(1, 'Scheduled date is required'),
+  startTime: z.string().trim().max(10).optional(),
+  endTime: z.string().trim().max(10).optional(),
+  location: z.string().trim().max(200).optional(),
+  relatedCrop: z.string().trim().max(100).optional(),
   notes: z.string().trim().max(1000).optional(),
 });
 
-tasksRouter.use(optionalAuth);
+const updateAppointmentSchema = z.object({
+  title: z.string().trim().min(2).max(200).optional(),
+  appointmentType: appointmentTypeEnum.optional(),
+  scheduledDate: z.string().optional(),
+  startTime: z.string().trim().max(10).optional(),
+  endTime: z.string().trim().max(10).optional(),
+  location: z.string().trim().max(200).optional(),
+  relatedCrop: z.string().trim().max(100).optional(),
+  notes: z.string().trim().max(1000).optional(),
+  status: appointmentStatusEnum.optional(),
+});
 
-// ─── GET /api/v1/tasks ─────────────────────────────────────────────────────────
-tasksRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
+const listAppointmentsQuerySchema = z.object({
+  status: z.enum(['ALL', 'SCHEDULED', 'COMPLETED', 'CANCELLED']).optional(),
+  appointmentType: appointmentTypeEnum.optional(),
+  date: z.string().optional(),
+  fromDate: z.string().optional(),
+  toDate: z.string().optional(),
+  search: z.string().optional(),
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+
+// ─── GET /api/v1/schedules/summary (Upcoming Tasks + Appointments + Read-Only Yantra Bookings) ───
+tasksRouter.get('/summary', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = (req as any).authUserId;
-    const tasks = await getTasks(userId);
-    return successResponse(res, tasks, 200);
+    const summary = await getScheduleSummary(String(req.user!._id));
+    return successResponse(res, summary, 200);
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── POST /api/v1/tasks ────────────────────────────────────────────────────────
-tasksRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
+// ─── Appointments Sub-Routes (Mandi/Expert Visits Manage Karne Ke Liye) ─────────
+tasksRouter.get('/appointments', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = (req as any).authUserId;
-    const input = createTaskSchema.parse(req.body);
-    const task = await createTask(userId, input);
-    return successResponse(res, task, 201);
+    const query = listAppointmentsQuerySchema.parse(req.query);
+    const { appointments, total } = await getAppointments(String(req.user!._id), query);
+    return successResponse(
+      res,
+      appointments,
+      200,
+      paginationMeta(query.page, query.limit, total)
+    );
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── PATCH /api/v1/tasks/:id ───────────────────────────────────────────────────
-tasksRouter.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+tasksRouter.post('/appointments', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const input = createAppointmentSchema.parse(req.body);
+    const created = await createAppointment(String(req.user!._id), input);
+    return successResponse(res, created, 201);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+tasksRouter.get('/appointments/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const userId = (req as any).authUserId;
-    const updates = updateTaskSchema.parse(req.body);
-    const task = await updateTask(id, userId, updates);
+    const item = await getAppointmentById(id, String(req.user!._id));
+    return successResponse(res, item, 200);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+tasksRouter.patch('/appointments/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const updates = updateAppointmentSchema.parse(req.body);
+    const updated = await updateAppointment(id, String(req.user!._id), updates);
+    return successResponse(res, updated, 200);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+tasksRouter.delete('/appointments/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    await deleteAppointment(id, String(req.user!._id));
+    return successResponse(res, { deleted: true, id }, 200);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// ─── Farming Tasks / Schedules CRUD (/api/v1/tasks* aur /api/v1/schedules*) ────
+tasksRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const query = listTasksQuerySchema.parse(req.query);
+    const { tasks, total } = await getTasks(String(req.user!._id), query);
+    return successResponse(
+      res,
+      tasks,
+      200,
+      paginationMeta(query.page, query.limit, total)
+    );
+  } catch (err) {
+    return next(err);
+  }
+});
+
+tasksRouter.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const task = await getTaskById(id, String(req.user!._id));
     return successResponse(res, task, 200);
   } catch (err) {
     return next(err);
   }
 });
 
-// ─── DELETE /api/v1/tasks/:id ──────────────────────────────────────────────────
+tasksRouter.post('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = createTaskSchema.parse(req.body);
+    const task = await createTask(String(req.user!._id), {
+      title: parsed.title,
+      cropName: parsed.cropName ?? parsed.relatedCrop,
+      category: parsed.category ?? parsed.scheduleType,
+      priority: parsed.priority,
+      dueDate: (parsed.dueDate || parsed.scheduledDate)!,
+      startTime: parsed.startTime,
+      endTime: parsed.endTime,
+      location: parsed.location,
+      notes: parsed.notes ?? parsed.description,
+    });
+    return successResponse(res, task, 201);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+tasksRouter.patch('/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const parsed = updateTaskSchema.parse(req.body);
+    const task = await updateTask(id, String(req.user!._id), {
+      title: parsed.title,
+      cropName: parsed.cropName ?? parsed.relatedCrop,
+      category: parsed.category ?? parsed.scheduleType,
+      priority: parsed.priority,
+      dueDate: parsed.dueDate ?? parsed.scheduledDate,
+      startTime: parsed.startTime,
+      endTime: parsed.endTime,
+      location: parsed.location,
+      completed: parsed.completed,
+      notes: parsed.notes ?? parsed.description,
+    });
+    return successResponse(res, task, 200);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 tasksRouter.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-    const userId = (req as any).authUserId;
-    await deleteTask(id, userId);
+    await deleteTask(id, String(req.user!._id));
     return successResponse(res, { deleted: true, id }, 200);
   } catch (err) {
     return next(err);
