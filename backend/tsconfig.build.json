@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/index.ts",
+    "src/app.ts",
+    "src/config/**/*.ts",
+    "src/models/**/*.ts",
+    "src/modules/**/*.ts",
+    "src/routes/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/seed/seed-schemes.ts",
+    "src/seed/seed-yantra-catalogue.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "frontend",
+    "scripts",
+    "src/tests/**",
+    "src/verify-live.ts",
+    "**/*.test.ts",
+    "**/*.spec.ts"
+  ]
+}
